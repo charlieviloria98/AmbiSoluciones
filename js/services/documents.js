@@ -95,11 +95,11 @@ const Documents = (() => {
       <table class="wt">
         <colgroup><col style="width:46mm"><col></colgroup>
         <tbody>
-          <tr class="kt"><td><b>Cliente</b></td><td>${e(client.company)}</td></tr>
-          <tr class="kt"><td><b>NIT</b></td><td>${e(client.nit || 'Por registrar')}</td></tr>
-          <tr class="kt"><td><b>Contacto</b></td><td>${e(client.contactPerson || '')}${client.phone ? ' · ' + e(client.phone) : ''}</td></tr>
-          <tr class="kt"><td><b>Lugar del servicio</b></td><td>${e(client.address || 'Instalaciones del cliente')}</td></tr>
-          <tr class="kt"><td><b>Código</b></td><td>${e(workOrderCode(client))}</td></tr>
+          <tr class="kt"><td style="text-align:left"><b>Cliente</b></td><td style="text-align:left">${e(client.company)}</td></tr>
+          <tr class="kt"><td style="text-align:left"><b>NIT</b></td><td style="text-align:left">${e(client.nit || 'Por registrar')}</td></tr>
+          <tr class="kt"><td style="text-align:left"><b>Contacto</b></td><td style="text-align:left">${e(client.contactPerson || '')}${client.phone ? ' · ' + e(client.phone) : ''}</td></tr>
+          <tr class="kt"><td style="text-align:left"><b>Lugar del servicio</b></td><td style="text-align:left">${e(client.address || 'Instalaciones del cliente')}</td></tr>
+          <tr class="kt"><td style="text-align:left"><b>Código</b></td><td style="text-align:left">${e(workOrderCode(client))}</td></tr>
         </tbody>
       </table>`;
 
@@ -113,10 +113,10 @@ const Documents = (() => {
       <table class="wt">
         <colgroup><col style="width:46mm"><col></colgroup>
         <tbody>
-          <tr class="kt"><td><b>Garantía</b></td><td>${e(s.durability)}</td></tr>
-          <tr class="kt"><td><b>Materiales e insumos</b></td><td>${e(s.materials)}</td></tr>
-          <tr class="kt"><td><b>Personal asignado</b></td><td>${e(s.staff)}</td></tr>
-          <tr class="kt"><td><b>Horario / duración</b></td><td>${e(s.schedule)}</td></tr>
+          <tr class="kt"><td style="text-align:left"><b>Garantía</b></td><td style="text-align:left">${e(s.durability)}</td></tr>
+          <tr class="kt"><td style="text-align:left"><b>Materiales e insumos</b></td><td style="text-align:left">${e(s.materials)}</td></tr>
+          <tr class="kt"><td style="text-align:left"><b>Personal asignado</b></td><td style="text-align:left">${e(s.staff)}</td></tr>
+          <tr class="kt"><td style="text-align:left"><b>Horario / duración</b></td><td style="text-align:left">${e(s.schedule)}</td></tr>
         </tbody>
       </table>`).join('');
 
