@@ -1,0 +1,16 @@
+# Dependencias y cachés
+node_modules/
+.firebase/
+*.log
+firebase-debug*.log
+firestore-debug.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Locales
+.env
+.env.*
+*.bak

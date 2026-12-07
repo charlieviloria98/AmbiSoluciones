@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ambisoluciones S.A.S | Gestión Integral</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=20261029_rev7">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+  <div class="app-container" id="app">
+    <!-- SIDEBAR DE NAVEGACIÓN AMBISOLUCIONES -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo-card">
+          <img src="img/logo.png" alt="Ambisoluciones S.A.S" class="sidebar-brand-img">
+        </div>
+      </div>
+
+      <!-- MENÚ PRINCIPAL SEGMENTADO -->
+      <nav class="sidebar-nav">
+        <!-- MÓDULO 1: DASHBOARD & RECURSOS (PRINCIPAL) -->
+        <a href="#dashboard" class="nav-item active" data-tab="dashboard" id="nav-dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard & Recursos</span>
+        </a>
+
+        <div class="nav-section-label">GESTIÓN COMERCIAL</div>
+
+        <!-- MÓDULO 2: PROSPECTOS (PRE-VENTA) -->
+        <a href="#prospects" class="nav-item" data-tab="prospects" id="nav-prospects">
+          <i data-lucide="user-search"></i>
+          <span>Prospectos</span>
+          <span class="badge badge-amber" id="prospectsBadgeCount">7</span>
+        </a>
+
+        <!-- MÓDULO 3: CLIENTES (POST-VENTA / CONFIRMADOS) -->
+        <a href="#clients" class="nav-item" data-tab="clients" id="nav-clients">
+          <i data-lucide="building-2"></i>
+          <span>Clientes</span>
+          <span class="badge badge-emerald" id="clientsBadgeCount">4</span>
+        </a>
+
+        <!-- MÓDULO: CLIENTES FINALIZADOS (HISTÓRICO) -->
+        <a href="#finished-clients" class="nav-item" data-tab="finished-clients" id="nav-finished-clients">
+          <i data-lucide="archive"></i>
+          <span>Clientes Finalizados</span>
+          <span class="badge badge-purple" id="finishedClientsBadgeCount">2</span>
+        </a>
+
+        <!-- MÓDULO 4: AGENDA Y RECORDATORIOS -->
+        <a href="#calendar" class="nav-item" data-tab="calendar" id="nav-calendar">
+          <i data-lucide="calendar-check-2"></i>
+          <span>Agenda & Reuniones</span>
+          <span class="badge badge-primary" id="calendarBadgeCount">3 Citas</span>
+        </a>
+
+        <div class="nav-section-label">OPERACIÓN & DOCUMENTOS</div>
+
+        <!-- MÓDULO 6: PAPELERA DE RECICLAJE -->
+        <a href="#trash" class="nav-item" data-tab="trash" id="nav-trash">
+          <i data-lucide="trash-2"></i>
+          <span>Papelera</span>
+          <span class="badge badge-amber" id="trashBadgeCount" style="display:none;">0</span>
+        </a>
+      </nav>
+
+      <!-- PERFIL DE USUARIO Y PIE DE SIDEBAR -->
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-avatar">CD</div>
+          <div class="user-details">
+            <span class="user-name">Charlie Daniel</span>
+            <span class="user-status"><span class="status-dot"></span>Director Comercial</span>
+          </div>
+          <button class="sidebar-toggle-btn" id="sidebarToggle" title="Colapsar menú">
+            <i data-lucide="panel-left-close"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- WRAPPER PRINCIPAL -->
+    <div class="main-wrapper">
+      <!-- TOPBAR SUPERIOR DESPEJADA -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumb">
+            <span class="breadcrumb-root">Ambisoluciones</span>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-current" id="currentSectionTitle">Dashboard Operativo & Recursos |
+              Ambisoluciones</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Indicador de Sincronización en la Nube (Firebase) -->
+          <div class="cloud-sync-badge" id="cloudSyncBadge"
+            title="Base de datos en la nube de Firebase conectada en tiempo real">
+            <span class="cloud-pulse-dot" id="cloudSyncDot"></span>
+            <i data-lucide="cloud" style="width:14px; height:14px;"></i>
+            <span id="cloudSyncText">Nube Conectada</span>
+          </div>
+
+          <!-- Campana de notificaciones -->
+          <div class="notification-wrapper">
+            <button class="icon-btn" id="notificationsBtn" title="Alertas de reuniones y llamadas">
+              <i data-lucide="bell"></i>
+              <span class="notification-pulse"></span>
+              <span class="notification-badge-count">2</span>
+            </button>
+            <div class="notifications-panel" id="notificationsPanel">
+              <div class="notifications-header">
+                <h3>Recordatorios Pendientes</h3>
+                <span class="badge badge-amber" id="notifPanelBadge">2 Alertas</span>
+              </div>
+              <div class="notifications-list" id="notificationsList">
+                <div class="notification-item unread urgent" id="notif-1">
+                  <div class="notification-icon bg-amber">
+                    <i data-lucide="alarm-clock"></i>
+                  </div>
+                  <div class="notification-body">
+                    <div class="notif-title-row">
+                      <p class="notification-title">2da Reunión en 30 min</p>
+                      <button class="btn-dismiss-notif" onclick="dismissNotification('notif-1', event)"
+                        title="Marcar como enterado">
+                        <i data-lucide="check"></i> <span>Enterado</span>
+                      </button>
+                    </div>
+                    <p class="notification-desc"><strong>Hotel Dann Carlton</strong>: Presentación de cotización de
+                      Control de Plagas.</p>
+                    <span class="notification-time">10:45 AM • Hoy</span>
+                  </div>
+                </div>
+                <div class="notification-item unread" id="notif-2">
+                  <div class="notification-icon bg-blue">
+                    <i data-lucide="phone-call"></i>
+                  </div>
+                  <div class="notification-body">
+                    <div class="notif-title-row">
+                      <p class="notification-title">Llamada de Primer Contacto</p>
+                      <button class="btn-dismiss-notif" onclick="dismissNotification('notif-2', event)"
+                        title="Marcar como enterado">
+                        <i data-lucide="check"></i> <span>Enterado</span>
+                      </button>
+                    </div>
+                    <p class="notification-desc"><strong>Bodegas del Norte</strong>: Solicitaron contacto para manejo de
+                      residuos industriales.</p>
+                    <span class="notification-time">Pendiente hoy</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ÁREA DE CONTENIDO MODULAR -->
+      <main class="content-area">
+
+        <!-- ============================================================
+             MÓDULO: DASHBOARD EJECUTIVO & RECURSOS OPERATIVOS (PRINCIPAL)
+             ============================================================ -->
+        <section class="tab-view active" id="view-dashboard">
+          <!-- Cabecera del Dashboard -->
+          <div class="module-header-box">
+            <div class="module-title-group">
+              <div class="module-badge" style="background:#ECFDF5; color:#065F46; border:1px solid #A7F3D0;">
+                <i data-lucide="activity"></i> PANEL DE CONTROL AMBISOLUCIONES
+              </div>
+              <h2>Dashboard de Operaciones & Recursos</h2>
+              <p>Métricas comerciales en tiempo real, balance de servicios, disponibilidad de cuadrillas técnicas y
+                recursos operativos.</p>
+            </div>
+            <div class="module-actions-group">
+              <button class="btn btn-outline" onclick="initDashboardCharts(); showToast('Dashboard actualizado.');">
+                <i data-lucide="refresh-cw"></i> <span>Actualizar</span>
+              </button>
+              <button class="btn btn-primary" onclick="switchTab('prospects')">
+                <i data-lucide="user-plus"></i> <span>Nuevo Prospecto</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 1. Tarjetas Métricas KPI Principales -->
+          <div class="dashboard-kpis-grid">
+            <div class="kpi-stat-card" onclick="switchTab('prospects')" style="cursor: pointer;"
+              title="Ver listado de prospectos">
+              <div class="kpi-header">
+                <span class="kpi-label">Prospectos en Embudo</span>
+                <div class="kpi-icon bg-amber-soft"><i data-lucide="user-search"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiProspectsCount">0</div>
+              <div class="kpi-footer">
+                <span class="badge badge-amber" id="kpiProspectsValue">Est. En proceso</span>
+                <span class="kpi-hint">Ver embudo ➔</span>
+              </div>
+            </div>
+
+            <div class="kpi-stat-card" onclick="switchTab('clients')" style="cursor: pointer;"
+              title="Ver clientes confirmados">
+              <div class="kpi-header">
+                <span class="kpi-label">Clientes Activos</span>
+                <div class="kpi-icon bg-emerald-soft"><i data-lucide="building-2"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiClientsCount">0</div>
+              <div class="kpi-footer">
+                <span class="badge badge-emerald">En ejecución / visita</span>
+                <span class="kpi-hint">Ver clientes ➔</span>
+              </div>
+            </div>
+
+            <div class="kpi-stat-card" onclick="switchTab('finished-clients')" style="cursor: pointer;"
+              title="Ver clientes finalizados">
+              <div class="kpi-header">
+                <span class="kpi-label">Servicios Finalizados</span>
+                <div class="kpi-icon bg-purple-soft"><i data-lucide="archive"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiFinishedCount">0</div>
+              <div class="kpi-footer">
+                <span class="badge badge-purple">Con certificados</span>
+                <span class="kpi-hint">Ver histórico ➔</span>
+              </div>
+            </div>
+
+            <div class="kpi-stat-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Tasa de Conversión</span>
+                <div class="kpi-icon bg-blue-soft"><i data-lucide="trending-up"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiConversionRate">45%</div>
+              <div class="kpi-footer">
+                <span class="badge badge-primary">Efectividad comercial</span>
+                <span class="kpi-hint">Prospecto a Cliente</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 2. Gráficos Interactivos (Chart.js) -->
+          <div class="dashboard-charts-grid">
+            <div class="dashboard-chart-card">
+              <div class="chart-card-header">
+                <div>
+                  <h3 class="chart-card-title"><i data-lucide="pie-chart"
+                      style="width:16px; height:16px; color:#059669;"></i> Embudo Comercial de Prospectos</h3>
+                  <p class="chart-card-desc">Distribución porcentual de prospectos según su estado actual</p>
+                </div>
+                <button class="btn btn-sm btn-outline" onclick="switchTab('prospects')">Ver Embudo</button>
+              </div>
+              <div class="chart-canvas-wrapper">
+                <canvas id="chartProspectsFunnel"></canvas>
+              </div>
+            </div>
+
+            <div class="dashboard-chart-card">
+              <div class="chart-card-header">
+                <div>
+                  <h3 class="chart-card-title"><i data-lucide="bar-chart-3"
+                      style="width:16px; height:16px; color:#0284C7;"></i> Demanda de Servicios Cotizados</h3>
+                  <p class="chart-card-desc">Frecuencia de servicios solicitados y contratados en la empresa</p>
+                </div>
+              </div>
+              <div class="chart-canvas-wrapper">
+                <canvas id="chartServicesDemand"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Recursos Técnicos, Cuadrillas & Capacidad Operativa -->
+          <div class="dashboard-section-title">
+            <i data-lucide="shield-check" style="color:#059669;"></i>
+            <span>Recursos Técnicos & Capacidad Operativa en Terreno</span>
+          </div>
+
+          <div class="resources-grid">
+            <!-- Cuadrillas de Personal -->
+            <div class="resource-card">
+              <div class="resource-card-header">
+                <div class="resource-icon bg-emerald-soft"><i data-lucide="users"></i></div>
+                <div>
+                  <h4>Cuadrillas y Personal Técnico</h4>
+                  <span class="resource-status-badge text-emerald">● 4 Cuadrillas Certificadas</span>
+                </div>
+              </div>
+              <div class="resource-items-list">
+                <div class="resource-row">
+                  <div>
+                    <strong>Cuadrilla Alpha (Plagas & Desinfección)</strong>
+                    <small>2 Técnicos especialistas • Aspersión & Termonebulización</small>
+                  </div>
+                  <span class="badge badge-emerald">En Sitio</span>
+                </div>
+                <div class="resource-row">
+                  <div>
+                    <strong>Cuadrilla Beta (Residuos RESPEL)</strong>
+                    <small>1 Conductor + 2 Operarios • Transporte certificado</small>
+                  </div>
+                  <span class="badge badge-primary">En Ruta</span>
+                </div>
+                <div class="resource-row">
+                  <div>
+                    <strong>Equipo Ingeniería Ambiental</strong>
+                    <small>1 Ingeniero Senior • Diagnósticos y Radicaciones</small>
+                  </div>
+                  <span class="badge badge-amber">En Radicación</span>
+                </div>
+                <div class="resource-row">
+                  <div>
+                    <strong>Cuadrilla Gamma (Muestreo & Aguas)</strong>
+                    <small>2 Técnicos de soporte • Vertimientos industriales</small>
+                  </div>
+                  <span class="badge badge-emerald">Disponible</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Maquinaria & Equipos -->
+            <div class="resource-card">
+              <div class="resource-card-header">
+                <div class="resource-icon bg-blue-soft"><i data-lucide="truck"></i></div>
+                <div>
+                  <h4>Equipos, Insumos & Vehículos</h4>
+                  <span class="resource-status-badge text-blue">● Capacidad Logística al 100%</span>
+                </div>
+              </div>
+              <div class="resource-items-list">
+                <div class="resource-row">
+                  <div>
+                    <strong>Furgón Hino con Celda Especializada</strong>
+                    <small>Placas WKL-482 • Manifiesto y permiso ambiental</small>
+                  </div>
+                  <span class="badge badge-primary">Operativo</span>
+                </div>
+                <div class="resource-row">
+                  <div>
+                    <strong>4 Motomochilas & Termonebulizadores</strong>
+                    <small>Calibración y mantenimiento técnico al día</small>
+                  </div>
+                  <span class="badge badge-emerald">Óptimo</span>
+                </div>
+                <div class="resource-row">
+                  <div>
+                    <strong>Stock Formulaciones Ecológicas</strong>
+                    <small>85 Litros de piretroides sin olor (Banda Verde)</small>
+                  </div>
+                  <span class="badge badge-emerald">Stock Seguro</span>
+                </div>
+                <div class="resource-row">
+                  <div>
+                    <strong>Contenedores Homologados RESPEL</strong>
+                    <small>120 Unidades con precintos y rotulado normativo</small>
+                  </div>
+                  <span class="badge badge-emerald">Disponible</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cumplimiento y Normativa -->
+            <div class="resource-card">
+              <div class="resource-card-header">
+                <div class="resource-icon bg-purple-soft"><i data-lucide="file-check"></i></div>
+                <div>
+                  <h4>Cumplimiento Normativo & Bioseguridad</h4>
+                  <span class="resource-status-badge text-purple">● Auditoría Sanitaria al Día</span>
+                </div>
+              </div>
+              <div class="resource-items-list">
+                <div class="resource-row">
+                  <div>
+                    <strong>Concepto Favorable Secretaría Salud</strong>
+                    <small>Certificación sanitaria No. SAL-AMB-2026 vigente</small>
+                  </div>
+                  <span class="badge badge-purple">Vigente 2027</span>
+                </div>
+                <div class="resource-row">
+                  <div>
+                    <strong>Plan de Manejo Ambiental (Decreto 1076)</strong>
+                    <small>Radicado formal y trazabilidad de manifiestos</small>
+                  </div>
+                  <span class="badge badge-emerald">Aprobado</span>
+                </div>
+                <div class="resource-row">
+                  <div>
+                    <strong>Seguridad & Salud en el Trabajo (SST)</strong>
+                    <small>100% de personal con ARL de alto riesgo y EPP</small>
+                  </div>
+                  <span class="badge badge-emerald">Certificado</span>
+                </div>
+                <div class="resource-row">
+                  <div>
+                    <strong>Fichas de Seguridad Insumos (FDS/MSDS)</strong>
+                    <small>Hojas toxicológicas descargables por cliente</small>
+                  </div>
+                  <span class="badge badge-emerald">Actualizado</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ============================================================
+             MÓDULO: PROSPECTOS (PRE-VENTA)
+             ============================================================ -->
+        <section class="tab-view" id="view-prospects">
+          <!-- Cabecera del Módulo -->
+          <div class="module-header-box">
+            <div class="module-title-group">
+              <div class="module-badge pre-sale-badge">
+                <i data-lucide="funnel"></i> ETAPA PRE-VENTA
+              </div>
+              <h2>Listado de Prospectos</h2>
+              <p>Haz clic en cualquier prospecto para <strong>abrir su tarjeta de edición, cambiar su estado, agendar
+                  reuniones o escribir notas de seguimiento</strong>.</p>
+            </div>
+            <div class="module-actions-group">
+              <button class="btn btn-primary" onclick="openNewProspectModal()">
+                <i data-lucide="user-plus"></i>
+                <span>Registrar Prospecto</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Barra de Filtros Segmentados por Estado Comercial -->
+          <div class="segment-filter-bar">
+            <div class="filter-tabs-list" id="prospectFilterTabs">
+              <!-- Renderizado dinámicamente desde JavaScript -->
+            </div>
+
+            <div class="filter-bar-right-tools">
+              <button class="btn btn-outline btn-sm manage-statuses-btn" onclick="openManageStatusesModal()"
+                title="Agregar o quitar estados del embudo">
+                <i data-lucide="tag"></i>
+                <span>Gestionar Estados</span>
+              </button>
+
+              <div class="search-and-tools">
+                <div class="search-input-wrapper">
+                  <i data-lucide="search"></i>
+                  <input type="text" placeholder="Buscar por nombre, empresa o teléfono..." id="searchProspectInput"
+                    oninput="filterProspects()">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Banner Informativo con instrucción interactiva -->
+          <div class="info-guide-banner">
+            <div class="guide-icon"><i data-lucide="mouse-pointer-click"></i></div>
+            <div class="guide-text">
+              <strong>Tip operativo:</strong>
+              <span>Haz clic sobre cualquier tarjeta para abrir su ficha lateral. Allí podrás pasar un prospecto de
+                <em>"Sin Contacto"</em> a <em>"Cotizando"</em> o <em>"Reunión Agendada"</em>, redactar tus notas y
+                programar fechas de llamada.</span>
+            </div>
+          </div>
+
+          <!-- Contenedor del Listado de Prospectos -->
+          <div class="items-list-container" id="prospectsListContainer">
+            <!-- Renderizado dinámico vía JavaScript -->
+          </div>
+        </section>
+
+
+        <!-- ============================================================
+             MÓDULO 2: CLIENTES (POST-VENTA / CONFIRMADOS)
+             ============================================================ -->
+        <section class="tab-view" id="view-clients">
+          <!-- Cabecera del Módulo de Clientes -->
+          <div class="module-header-box">
+            <div class="module-title-group">
+              <div class="module-badge post-sale-badge">
+                <i data-lucide="check-circle-2"></i> CLIENTES OFICIALES (CONFIRMADOS)
+              </div>
+              <h2>Directorio de Clientes</h2>
+              <p>Clientes que aceptaron cotizaciones y servicios. Haz clic en cualquier cliente para ver o editar sus
+                notas técnicas, programar visitas o abrir su factura membretada.</p>
+            </div>
+            <div class="module-actions-group">
+              <button class="btn btn-outline" onclick="switchTab('prospects')">
+                <i data-lucide="arrow-left"></i>
+                <span>Ver Prospectos</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filtros de Clientes según necesidad operativa -->
+          <div class="segment-filter-bar">
+            <div class="filter-tabs-list" id="clientFilterTabs">
+              <button class="filter-tab active" data-client-filter="all">
+                <span>Todos los Clientes</span>
+                <span class="tab-count" id="count-client-all">4</span>
+              </button>
+              <button class="filter-tab tab-visita" data-client-filter="por_programar">
+                <span class="status-indicator-dot dot-amber"></span>
+                <span>Por Programar Visita</span>
+                <span class="tab-count" id="count-client-visita">2</span>
+              </button>
+              <button class="filter-tab tab-ejecucion" data-client-filter="en_ejecucion">
+                <span class="status-indicator-dot dot-blue"></span>
+                <span>Servicio en Ejecución</span>
+                <span class="tab-count" id="count-client-ejecucion">1</span>
+              </button>
+              <button class="filter-tab tab-facturar" data-client-filter="por_facturar">
+                <span class="status-indicator-dot dot-purple"></span>
+                <span>Por Facturar</span>
+                <span class="tab-count" id="count-client-facturar">1</span>
+              </button>
+            </div>
+
+            <div class="search-and-tools">
+              <div class="search-input-wrapper">
+                <i data-lucide="search"></i>
+                <input type="text" placeholder="Buscar cliente por empresa o NIT..." id="searchClientInput"
+                  oninput="filterClients()">
+              </div>
+            </div>
+          </div>
+
+          <!-- Contenedor del Listado de Clientes -->
+          <div class="items-list-container" id="clientsListContainer">
+            <!-- Renderizado dinámico vía JavaScript -->
+          </div>
+        </section>
+
+
+        <!-- ============================================================
+             MÓDULO: CLIENTES FINALIZADOS (HISTÓRICO DE SERVICIOS)
+             ============================================================ -->
+        <section class="tab-view" id="view-finished-clients">
+          <!-- Cabecera del Módulo -->
+          <div class="module-header-box">
+            <div class="module-title-group">
+              <div class="module-badge" style="background:#F3E8FF; color:#7E22CE; border: 1px solid #E9D5FF;">
+                <i data-lucide="archive"></i> HISTÓRICO DE SERVICIOS FINALIZADOS
+              </div>
+              <h2>Clientes Finalizados</h2>
+              <p>Historial de clientes con servicios culminados con éxito. Si alguno de ellos te vuelve a contactar para
+                un nuevo servicio, haz clic en <strong>"Mover a Prospecto"</strong> para reiniciar el ciclo comercial.
+              </p>
+            </div>
+            <div class="module-actions-group">
+              <button class="btn btn-outline" onclick="switchTab('clients')">
+                <i data-lucide="building-2"></i>
+                <span>Ver Clientes Activos</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Barra de Filtros y Búsqueda -->
+          <div class="segment-filter-bar">
+            <div class="filter-tabs-list">
+              <button class="filter-tab active">
+                <i data-lucide="check-check" style="width:14px; height:14px; color:#9333EA;"></i>
+                <span>Todos los Finalizados</span>
+                <span class="tab-count" id="count-finished-all">2</span>
+              </button>
+            </div>
+
+            <div class="search-and-tools">
+              <div class="search-input-wrapper">
+                <i data-lucide="search"></i>
+                <input type="text" placeholder="Buscar por cliente, servicio o NIT..." id="searchFinishedClientInput"
+                  oninput="filterFinishedClients()">
+              </div>
+            </div>
+          </div>
+
+          <!-- Banner Informativo con instrucción -->
+          <div class="info-guide-banner" style="border-left-color: #9333EA;">
+            <div class="guide-icon" style="background: #F3E8FF; color: #7E22CE;"><i data-lucide="rotate-ccw"></i></div>
+            <div class="guide-text">
+              <strong>Ciclo de re-contacto:</strong>
+              <span>Cuando un cliente finalizado solicite una nueva cotización o mantenimiento periódico, pulsa
+                <em>"Mover a Prospecto"</em>. Volverá a la etapa de pre-venta manteniendo todo su historial y servicios
+                previos.</span>
+            </div>
+          </div>
+
+          <!-- Contenedor del Listado de Clientes Finalizados -->
+          <div class="items-list-container" id="finishedClientsListContainer">
+            <!-- Renderizado dinámico vía JavaScript -->
+          </div>
+        </section>
+
+
+        <!-- ============================================================
+             MÓDULO: AGENDA & REUNIONES
+             ============================================================ -->
+        <section class="tab-view" id="view-calendar">
+          <div class="module-header-box">
+            <div class="module-title-group">
+              <div class="module-badge pre-sale-badge">
+                <i data-lucide="calendar"></i> CONTROL DE TIEMPOS & VISITAS
+              </div>
+              <h2>Agenda de Citas & Seguimiento</h2>
+              <p>Reuniones agendadas con prospectos y visitas técnicas de clientes. Cuando una cita se complete, pulsa
+                <strong>"Atendido"</strong> para removerla del listado.
+              </p>
+            </div>
+            <div class="module-actions-group">
+              <button class="btn btn-primary" onclick="openNewAppointmentModal()">
+                <i data-lucide="calendar-plus"></i>
+                <span>+ Agendar Nueva Cita</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Barra de Filtros de Agenda -->
+          <div class="segment-filter-bar">
+            <div class="filter-tabs-list" id="calendarFilterTabs">
+              <button class="filter-tab active" data-cal-filter="all" onclick="filterCalendar('all', event)">
+                <i data-lucide="calendar-days" style="width:14px; height:14px;"></i>
+                <span>Todas las Citas</span>
+                <span class="tab-count" id="count-cal-all">3</span>
+              </button>
+              <button class="filter-tab" data-cal-filter="prospects" onclick="filterCalendar('prospects', event)">
+                <span class="status-indicator-dot dot-amber"></span>
+                <span>Prospectos</span>
+                <span class="tab-count" id="count-cal-prospects">2</span>
+              </button>
+              <button class="filter-tab" data-cal-filter="clients" onclick="filterCalendar('clients', event)">
+                <span class="status-indicator-dot dot-blue"></span>
+                <span>Clientes Oficiales</span>
+                <span class="tab-count" id="count-cal-clients">1</span>
+              </button>
+            </div>
+
+            <div class="search-and-tools">
+              <div class="search-input-wrapper">
+                <i data-lucide="search"></i>
+                <input type="text" placeholder="Buscar por empresa, contacto o tipo..." id="searchCalendarInput"
+                  oninput="renderCalendar()">
+              </div>
+            </div>
+          </div>
+
+          <!-- Contenedor Dinámico de la Agenda -->
+          <div class="agenda-timeline-view" id="agendaEventsContainer">
+            <!-- Renderizado dinámicamente desde JavaScript -->
+          </div>
+        </section>
+
+
+        <!-- ============================================================
+             MÓDULO 6: PAPELERA DE RECICLAJE
+             ============================================================ -->
+        <section class="tab-view" id="view-trash">
+          <div class="module-header-row">
+            <div>
+              <h2 class="module-title">
+                <i data-lucide="trash-2" style="color: #EF4444;"></i> Papelera de Reciclaje
+              </h2>
+              <p class="module-subtitle">
+                Prospectos y clientes eliminados temporalmente. Puedes restaurarlos a su módulo original o eliminarlos de forma permanente.
+              </p>
+            </div>
+            <div class="module-actions-group">
+              <button class="btn btn-outline" onclick="emptyTrash()" id="btnEmptyTrash">
+                <i data-lucide="trash"></i>
+                <span>Vaciar Papelera</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Barra de Filtros de Papelera -->
+          <div class="segment-filter-bar">
+            <div class="filter-tabs-list" id="trashFilterTabs">
+              <button class="filter-tab active" data-trash-filter="all" onclick="filterTrash('all', event)">
+                <i data-lucide="layers" style="width:14px; height:14px;"></i>
+                <span>Todos los Eliminados</span>
+                <span class="tab-count" id="count-trash-all">0</span>
+              </button>
+              <button class="filter-tab" data-trash-filter="prospect" onclick="filterTrash('prospect', event)">
+                <span class="status-indicator-dot dot-amber"></span>
+                <span>Prospectos</span>
+                <span class="tab-count" id="count-trash-prospect">0</span>
+              </button>
+              <button class="filter-tab" data-trash-filter="client" onclick="filterTrash('client', event)">
+                <span class="status-indicator-dot dot-blue"></span>
+                <span>Clientes Oficiales</span>
+                <span class="tab-count" id="count-trash-client">0</span>
+              </button>
+              <button class="filter-tab" data-trash-filter="finished-client" onclick="filterTrash('finished-client', event)">
+                <span class="status-indicator-dot dot-purple"></span>
+                <span>Clientes Finalizados</span>
+                <span class="tab-count" id="count-trash-finished">0</span>
+              </button>
+            </div>
+
+            <div class="search-and-tools">
+              <div class="search-input-wrapper">
+                <i data-lucide="search"></i>
+                <input type="text" placeholder="Buscar en papelera por empresa, contacto..." id="searchTrashInput" oninput="renderTrash()">
+              </div>
+            </div>
+          </div>
+
+          <!-- Listado de elementos en la papelera -->
+          <div class="cards-list-container" id="trashListContainer">
+            <!-- Renderizado dinámicamente desde JavaScript -->
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PANEL LATERAL DESLIZANTE (FICHA DETALLADA / EDICIÓN DEL PROSPECTO O CLIENTE)
+       ============================================================ -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+  <aside class="detail-drawer" id="detailDrawer">
+    <!-- El contenido se inyecta dinámicamente desde JavaScript -->
+    <div id="drawerContent"></div>
+  </aside>
+
+  <!-- MODAL: REGISTRAR NUEVO PROSPECTO -->
+  <div class="modal-backdrop" id="newProspectModal">
+    <div class="modal-box" style="max-width: 640px;">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <div class="modal-icon bg-amber-soft"><i data-lucide="user-plus"></i></div>
+          <div>
+            <h3>Registrar Nuevo Prospecto</h3>
+            <p>Ingresa los datos básicos del contacto para registrar el prospecto.</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeNewProspectModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <form id="newProspectForm" onsubmit="handleSaveProspect(event)">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prospectName">Nombre del Contacto / Persona *</label>
+              <input type="text" id="prospectName" placeholder="Ej: Carlos Arango" required>
+            </div>
+            <div class="form-group">
+              <label for="prospectCompany">Empresa o Razón Social *</label>
+              <input type="text" id="prospectCompany" placeholder="Ej: Hotel Dann Carlton o Bodegas SAS" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prospectPhone">Teléfono / WhatsApp *</label>
+              <input type="tel" id="prospectPhone" placeholder="Ej: 312 456 7890" required>
+            </div>
+            <div class="form-group">
+              <label for="prospectEmail">Correo Electrónico (Opcional)</label>
+              <input type="email" id="prospectEmail" placeholder="Ej: contacto@empresa.com">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="prospectStatus">Estado Inicial en el Embudo *</label>
+            <select id="prospectStatus" required>
+              <option value="sin_contacto">⚪ Sin Contacto Aún (Apenas registrado)</option>
+              <option value="cotizando">🔵 Cotizando / Solicitó Propuesta</option>
+              <option value="reunion">🟡 Reunión Agendada (Se cuadró cita)</option>
+              <option value="seguimiento">🟠 En Seguimiento (Cotización en evaluación)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeNewProspectModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary"><i data-lucide="check"></i> Guardar Prospecto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AGREGAR / EDITAR SERVICIO O COTIZACIÓN -->
+  <div class="modal-backdrop" id="serviceModal">
+    <div class="modal-box" style="max-width: 620px;">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <div class="modal-icon bg-emerald-soft" id="serviceModalIcon">
+            <i data-lucide="file-spreadsheet"></i>
+          </div>
+          <div>
+            <h3 id="serviceModalTitle">Agregar Servicio / Cotización</h3>
+            <p id="serviceModalSubtitle">Configura el nombre, detalles técnicos y precio del servicio.</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeServiceModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <form id="serviceForm" onsubmit="handleSaveService(event)">
+        <input type="hidden" id="serviceEditId" value="">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group" style="grid-column: span 2;">
+              <label for="serviceName">Nombre del Servicio *</label>
+              <input type="text" id="serviceName" placeholder="Ej: Manejo y Control Integral de Plagas" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="servicePrice">Precio Referencial / Estimado *</label>
+              <input type="text" id="servicePrice" placeholder="Ej: $ 3.400.000 COP" required>
+            </div>
+            <div class="form-group">
+              <label for="serviceCategory">Categoría / Etiqueta *</label>
+              <input type="text" id="serviceCategory" placeholder="Ej: Desinfección & Fumigación" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="serviceTheme">Tema de Color</label>
+              <select id="serviceTheme">
+                <option value="emerald">🟢 Verde Esmeralda (Ambiental)</option>
+                <option value="amber">🟡 Ámbar (Plagas / Fumigación)</option>
+                <option value="blue">🔵 Azul (Residuos / Agua)</option>
+                <option value="purple">🟣 Púrpura (Especializado)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="serviceIcon">Icono</label>
+              <select id="serviceIcon">
+                <option value="bug">🐛 Plagas / Insectos (bug)</option>
+                <option value="leaf">🍃 Ambiental / Sostenible (leaf)</option>
+                <option value="trash-2">🗑️ Residuos (trash-2)</option>
+                <option value="droplet">💧 Agua / Vertimientos (droplet)</option>
+                <option value="shield-check">🛡️ Certificación / Salubridad (shield-check)</option>
+                <option value="sparkles">✨ Desinfección / Limpieza (sparkles)</option>
+                <option value="file-spreadsheet">📋 Ficha / Plan General (file-spreadsheet)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="serviceIncludes">Qué Incluye el Servicio *</label>
+            <textarea id="serviceIncludes" rows="2"
+              placeholder="Detalle del procedimiento, aspersión, certificados que se expiden..." required></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="serviceDurability">Durabilidad / Garantía</label>
+              <input type="text" id="serviceDurability" placeholder="Ej: 3 meses de garantía oficial">
+            </div>
+            <div class="form-group">
+              <label for="serviceMaterials">Materiales / Insumos</label>
+              <input type="text" id="serviceMaterials" placeholder="Ej: Piretroides ecológicos y geles sin olor">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="serviceStaff">Personal Asignado</label>
+              <input type="text" id="serviceStaff" placeholder="Ej: 2 Técnicos certificados">
+            </div>
+            <div class="form-group">
+              <label for="serviceSchedule">Horario / Duración</label>
+              <input type="text" id="serviceSchedule" placeholder="Ej: Nocturno o fines de semana (4 horas)">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeServiceModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitService">
+            <i data-lucide="check"></i> <span id="submitServiceText">Guardar Servicio</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AGENDAR NUEVA CITA / VISITA -->
+  <div class="modal-backdrop" id="newAppointmentModal">
+    <div class="modal-box" style="max-width: 580px;">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <div class="modal-icon bg-blue-soft"><i data-lucide="calendar-plus"></i></div>
+          <div>
+            <h3>Agendar Cita / Visita Técnica</h3>
+            <p>Programa una reunión con un prospecto o una visita para un cliente confirmado.</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeNewAppointmentModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <form id="newAppointmentForm" onsubmit="handleSaveNewAppointment(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="aptEntityType">Tipo de Destinatario *</label>
+            <select id="aptEntityType" onchange="updateAppointmentEntitiesDropdown()" required>
+              <option value="prospect">🟡 Prospecto (Pre-Venta / Cotización)</option>
+              <option value="client">🟢 Cliente Oficial (Post-Venta / Servicio)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="aptEntitySelect">Seleccionar Empresa / Contacto *</label>
+            <select id="aptEntitySelect" required></select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="aptDate">Fecha de la Cita *</label>
+              <input type="date" id="aptDate" required>
+              <div class="quick-dates-row" style="margin-top: 4px;">
+                <button type="button" class="quick-date-pill" onclick="setModalQuickDate(0)">Hoy</button>
+                <button type="button" class="quick-date-pill" onclick="setModalQuickDate(1)">Mañana</button>
+                <button type="button" class="quick-date-pill" onclick="setModalQuickDate(3)">En 3 días</button>
+                <button type="button" class="quick-date-pill" onclick="setModalQuickDate(7)">En 1 semana</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="aptTime">Hora *</label>
+              <input type="time" id="aptTime" value="09:00" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="aptMeetingType">Tipo de Compromiso / Asunto *</label>
+            <select id="aptMeetingType" required>
+              <option value="Visita Técnica de Inspección">🏢 Visita técnica de inspección en sitio</option>
+              <option value="Presentación de Cotización">📑 Presentación de propuesta o cotización</option>
+              <option value="Reunión de Negociación">🤝 Reunión de negociación y cierre</option>
+              <option value="Visita de Ejecución de Servicio">🛠️ Visita de ejecución del servicio (Cuadrilla)</option>
+              <option value="Llamada de Seguimiento">📞 Llamada telefónica de seguimiento</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="aptObjective">Objetivo / Instrucciones de la Cita</label>
+            <textarea id="aptObjective" rows="2"
+              placeholder="Ej: Presentar muestras de productos ecológicos, revisar acceso a bodegas, coordinar con vigilancia..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeNewAppointmentModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary"><i data-lucide="calendar-check"></i> <span>Guardar en
+              Agenda</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GESTIONAR ESTADOS COMERCIALES (AGREGAR / QUITAR) -->
+  <div class="modal-backdrop" id="manageStatusesModal">
+    <div class="modal-box" style="max-width: 520px;">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <div class="modal-icon bg-amber-soft"><i data-lucide="tag"></i></div>
+          <div>
+            <h3>Personalizar Estados del Embudo</h3>
+            <p>Agrega nuevas etapas comerciales o elimina las que no utilices.</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeManageStatusesModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Lista de Estados Actuales -->
+        <div class="manage-statuses-section">
+          <label style="font-size:0.8rem; font-weight:700; color:var(--text-main); margin-bottom:8px; display:block;">
+            Estados Actuales en tu Embudo
+          </label>
+          <div class="statuses-manage-list" id="statusesManageList">
+            <!-- Renderizado dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Formulario para Agregar Nuevo Estado -->
+        <div class="add-status-box">
+          <label
+            style="font-size:0.8rem; font-weight:700; color:var(--text-main); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+            <i data-lucide="plus-circle" style="width:15px; height:15px; color:#059669;"></i> Agregar Nuevo Estado
+          </label>
+
+          <form id="addStatusForm" onsubmit="handleAddNewStatus(event)">
+            <div class="form-row">
+              <div class="form-group" style="flex:2;">
+                <label for="newStatusName">Nombre del Estado *</label>
+                <input type="text" id="newStatusName" placeholder="Ej: Visita Realizada o Negociación" required>
+              </div>
+              <div class="form-group" style="flex:1;">
+                <label for="newStatusColor">Color</label>
+                <select id="newStatusColor">
+                  <option value="emerald">🟢 Verde</option>
+                  <option value="blue">🔵 Azul</option>
+                  <option value="amber">🟡 Ámbar</option>
+                  <option value="orange">🟠 Naranja</option>
+                  <option value="purple">🟣 Púrpura</option>
+                  <option value="red">🔴 Rojo</option>
+                  <option value="gray">⚪ Gris</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+              <button type="submit" class="btn btn-primary btn-sm">
+                <i data-lucide="plus"></i> <span>Crear Estado</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" onclick="closeManageStatusesModal()">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VISTA PREVIA Y DESCARGA DE TRABAJO COTIZADO (PDF) -->
+  <div class="modal-backdrop" id="quotedWorkModal">
+    <div class="modal-box" style="max-width: 860px; max-height: 94vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="flex-shrink: 0;">
+        <div class="modal-title-row">
+          <div class="modal-icon bg-blue-soft"><i data-lucide="file-down"></i></div>
+          <div>
+            <h3 id="quotedWorkModalTitle">Ficha Técnica de Trabajo Cotizado</h3>
+            <p>Especificación de servicios seleccionados (sin precios) con membrete oficial de AMBI Soluciones.</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeQuotedWorkModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="modal-body" style="overflow-y: auto; padding: 24px; background: #475569;">
+        <!-- Hoja de papel A4 centrada para vista previa -->
+        <div id="quotedWorkPdfContainer" class="pdf-sheet-wrapper"
+          style="background:#FFFFFF; width:794px; max-width:100%; margin:0 auto; padding:0; border-radius:4px; box-shadow: 0 8px 30px rgba(0,0,0,0.35); color:#1E293B; font-family: Arial, Helvetica, sans-serif;">
+          <!-- Contenido generado dinámicamente -->
+        </div>
+      </div>
+
+      <div class="modal-footer" style="flex-shrink: 0; justify-content: space-between;">
+        <button type="button" class="btn btn-outline" onclick="closeQuotedWorkModal()">Cerrar</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="printQuotedWork()">
+            <i data-lucide="printer"></i> <span>Imprimir</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="btnDownloadQuotedPdf" onclick="generateAndSavePdf()">
+            <i data-lucide="download"></i> <span>Descargar PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REALIZAR COTIZACIÓN A PROSPECTO -->
+  <div class="modal-backdrop" id="prospectQuoteModal">
+    <div class="modal-box" style="max-width: 920px; max-height: 94vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="flex-shrink: 0;">
+        <div class="modal-title-row">
+          <div class="modal-icon bg-emerald-soft" style="background:#ECFDF5; color:#059669;">
+            <i data-lucide="file-spreadsheet"></i>
+          </div>
+          <div>
+            <h3 id="prospectQuoteModalTitle">Realizar Cotización</h3>
+            <p id="prospectQuoteModalSubtitle">Configura los servicios, valores unitarios y cronograma de actividades.</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeProspectQuoteModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="modal-body" style="overflow-y: auto; padding: 20px 24px;">
+        <!-- DATOS DEL ENCABEZADO DE LA CARTA MEMBRETADA -->
+        <div class="quote-editor-section" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px;">
+          <h4 style="font-size: 0.88rem; font-weight: 800; color: #0F172A; display:flex; align-items:center; gap:6px; margin:0 0 10px 0;">
+            <i data-lucide="file-text" style="width:16px; height:16px; color:#059669;"></i>
+            Datos de la Carta de Presentación (Hoja Membretada)
+          </h4>
+          <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 12px;">
+            <div>
+              <label for="quoteCity" style="font-size: 0.75rem; font-weight: 700; color: #334155; display:block; margin-bottom:4px;">Ciudad</label>
+              <input type="text" id="quoteCity" class="quote-table-input" value="Barranquilla" placeholder="Ej: Barranquilla">
+            </div>
+            <div>
+              <label for="quoteSubject" style="font-size: 0.75rem; font-weight: 700; color: #334155; display:block; margin-bottom:4px;">Asunto de la Propuesta</label>
+              <input type="text" id="quoteSubject" class="quote-table-input" value="Propuesta Comercial de Servicio integral de aseo" placeholder="Ej: Propuesta Comercial de Servicio integral de aseo">
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 1: TABLA DE SERVICIOS Y PRECIOS -->
+        <div class="quote-editor-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+            <h4 style="font-size: 0.95rem; font-weight: 800; color: #0F172A; display:flex; align-items:center; gap:6px; margin:0;">
+              <i data-lucide="table" style="width:16px; height:16px; color:#059669;"></i>
+              1. Cuadro de Servicios, Cantidades y Precios
+            </h4>
+            <button type="button" class="btn btn-outline btn-sm" onclick="addQuoteItemRow()">
+              <i data-lucide="plus"></i> <span>Agregar Servicio / Fila</span>
+            </button>
+          </div>
+
+          <div style="overflow-x: auto; border: 1px solid #E2E8F0; border-radius: 8px; margin-bottom: 12px;">
+            <table class="quote-builder-table" style="width:100%; border-collapse:collapse; min-width:680px;">
+              <thead>
+                <tr style="background:#D1E7DD; color:#0F5132; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.3px;">
+                  <th style="padding:10px 12px; text-align:left;">Descripción del Servicio</th>
+                  <th style="padding:10px 8px; width:75px; text-align:center;">Cant</th>
+                  <th style="padding:10px 8px; width:85px; text-align:center;">Und</th>
+                  <th style="padding:10px 10px; width:135px; text-align:right;">Vr. Unitario</th>
+                  <th style="padding:10px 10px; width:135px; text-align:right;">Subtotal</th>
+                  <th style="padding:10px 8px; width:45px; text-align:center;"></th>
+                </tr>
+              </thead>
+              <tbody id="quoteItemsTableBody">
+                <!-- Filas dinámicas generadas desde JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- RESUMEN Y NOTAS (ESTRUCTURA IDÉNTICA A LA IMAGEN ADJUNTA) -->
+          <div style="display: grid; grid-template-columns: 1.6fr 1.2fr; gap: 14px; margin-bottom: 24px; align-items: start;">
+            <div>
+              <label style="font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 5px; display: block;">
+                Alcance y Condiciones del Servicio (Texto explicativo):
+              </label>
+              <textarea id="quoteScopeNotes" rows="4" class="drawer-textarea" style="font-size:0.8rem; line-height:1.4;" placeholder="El presente valor corresponde al servicio de control de plagas por método de aspersión y nebulización..."></textarea>
+            </div>
+
+            <div style="background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 8px; padding: 12px 16px;">
+              <div style="display:flex; justify-content:space-between; margin-bottom: 8px; font-size: 0.85rem; color:#475569;">
+                <span>Subtotal:</span>
+                <strong id="quoteDisplaySubtotal" style="color:#0F172A;">$ 0</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px; font-size: 0.85rem; color:#475569; border-top: 1px dashed #CBD5E1; padding-top: 8px;">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
+                  <input type="checkbox" id="quoteIncludeIva" onchange="calculateQuoteTotals()" checked style="width:15px; height:15px; accent-color:#059669;">
+                  <span>IVA 19%</span>
+                </label>
+                <strong id="quoteDisplayIva" style="color:#0F172A;">$ 0</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size: 1.05rem; font-weight: 800; color:#065F46; border-top: 2px solid #E2E8F0; padding-top: 8px;">
+                <span>Total:</span>
+                <span id="quoteDisplayTotal">$ 0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 2: PLAN Y ALCANCE DEL SERVICIO (CRONOGRAMA DE FASES TÉCNICAS) -->
+        <div class="quote-editor-section" style="border-top: 1.5px solid #E2E8F0; padding-top: 18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; flex-wrap:wrap; gap:8px;">
+            <div style="flex:1; min-width:260px;">
+              <label style="font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 4px; display: block;">
+                Título de la Sección de Cronograma (Editable):
+              </label>
+              <input type="text" id="quoteScheduleTitle" value="1. PLAN Y ALCANCE DEL SERVICIO (Visita Quincenal de Control)" class="drawer-textarea" style="padding:6px 10px; font-weight:700;">
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="addQuoteScheduleRow()" style="margin-top:18px;">
+              <i data-lucide="plus"></i> <span>Agregar Período / Fase</span>
+            </button>
+          </div>
+
+          <div style="overflow-x: auto; border: 1px solid #E2E8F0; border-radius: 8px;">
+            <table class="quote-builder-table" style="width:100%; border-collapse:collapse; min-width:680px;">
+              <thead>
+                <tr style="background:#F1F5F9; color:#334155; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.3px;">
+                  <th style="padding:10px 8px; width:110px; text-align:left;">Período / Semana</th>
+                  <th style="padding:10px 8px; width:160px; text-align:left;">Fases del Servicio</th>
+                  <th style="padding:10px 10px; text-align:left;">Acciones Técnicas a Realizar</th>
+                  <th style="padding:10px 10px; text-align:left;">Meta de Control</th>
+                  <th style="padding:10px 8px; width:45px; text-align:center;"></th>
+                </tr>
+              </thead>
+              <tbody id="quoteScheduleTableBody">
+                <!-- Filas dinámicas generadas desde JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="flex-shrink: 0; justify-content: space-between;">
+        <button type="button" class="btn btn-outline" onclick="closeProspectQuoteModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" onclick="handleFinishProspectQuote()" style="background:#059669; border-color:#047857;">
+          <i data-lucide="check-circle-2"></i>
+          <span>Finalizar Cotización y Ver PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VISTA PREVIA Y DESCARGA DE COTIZACIÓN FORMAL (PDF) -->
+  <div class="modal-backdrop" id="prospectQuotePdfModal">
+    <div class="modal-box" style="max-width: 860px; max-height: 94vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="flex-shrink: 0; flex-wrap: wrap; gap: 10px;">
+        <div class="modal-title-row">
+          <div class="modal-icon bg-emerald-soft" style="background:#ECFDF5; color:#059669;">
+            <i data-lucide="file-text"></i>
+          </div>
+          <div>
+            <h3 id="prospectQuotePdfTitle">Cotización Formal</h3>
+            <p id="prospectQuotePdfSubtitle">Selecciona el formato de vista previa o descarga directamente en PDF.</p>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:inline-flex; background:#F1F5F9; padding:3px; border-radius:8px; border:1px solid #E2E8F0;">
+            <button type="button" id="btnPreviewAseo" class="btn btn-sm" onclick="switchQuotePdfTemplate('aseo')" style="background:#059669; color:#FFFFFF; border:none; border-radius:6px; font-weight:700;">
+              Vista: Control de Aseo
+            </button>
+            <button type="button" id="btnPreviewPlagas" class="btn btn-sm" onclick="switchQuotePdfTemplate('plagas')" style="background:transparent; color:#475569; border:none; border-radius:6px; font-weight:600;">
+              Vista: Control de Plagas
+            </button>
+          </div>
+          <button class="modal-close-btn" onclick="closeProspectQuotePdfModal()"><i data-lucide="x"></i></button>
+        </div>
+      </div>
+
+      <div class="modal-body" style="overflow-y: auto; padding: 24px; background: #475569;">
+        <!-- Páginas tamaño carta de la cotización (las mismas imágenes que van al PDF) -->
+        <div id="prospectQuotePdfContainer" class="pdf-sheet-wrapper"
+          style="width:816px; max-width:100%; margin:0 auto; padding:0;">
+          <!-- Contenido generado dinámicamente desde js/quote-pdf.js -->
+        </div>
+      </div>
+
+      <div class="modal-footer" style="flex-shrink: 0; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeProspectQuotePdfModal()">Cerrar</button>
+          <button type="button" class="btn btn-outline" onclick="reopenProspectQuoteModal()">
+            <i data-lucide="edit-3"></i> <span>Volver a Editar</span>
+          </button>
+          <button type="button" class="btn btn-outline" onclick="printProspectQuote()">
+            <i data-lucide="printer"></i> <span>Imprimir</span>
+          </button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btnDownloadQuoteAseoPdf" onclick="downloadProspectQuotePdf('aseo')" style="background:#059669; border-color:#047857;">
+            <i data-lucide="download"></i> <span>Control de Aseo</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="btnDownloadQuotePlagasPdf" onclick="downloadProspectQuotePdf('plagas')" style="background:#0284C7; border-color:#0369A1;">
+            <i data-lucide="download"></i> <span>Control de Plagas</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAR ELIMINACIÓN (ENVIAR A PAPELERA O DEFINITIVO) -->
+  <div class="modal-backdrop" id="deleteConfirmModal">
+    <div class="modal-box" style="max-width: 500px;">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <div class="modal-icon" style="background:#FEF2F2; color:#DC2626;">
+            <i data-lucide="trash-2"></i>
+          </div>
+          <div>
+            <h3 id="deleteConfirmTitle">¿Deseas enviar a Papelera?</h3>
+            <p id="deleteConfirmSubtitle">Elige si deseas mover este registro a la papelera o eliminarlo.</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeDeleteConfirmModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding: 16px 20px;">
+        <p id="deleteConfirmMessage" style="font-size: 0.92rem; color: #1E293B; line-height: 1.5; margin: 0 0 14px 0;">
+          ¿Deseas enviar a <strong>[Empresa]</strong> a la Papelera?
+        </p>
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px; font-size: 0.8rem; color: #64748B; line-height: 1.5;">
+          • <strong>Enviar a Papelera:</strong> Se conserva en el módulo Papelera para que puedas restaurarlo cuando quieras.<br>
+          • <strong>Eliminar Definitivamente:</strong> Si no lo quieres en la papelera, se borrará definitivamente del sistema.
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeDeleteConfirmModal()">Cancelar</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-danger-outline" id="btnDeleteConfirmPermanent" onclick="handleConfirmDeletePermanent()">
+            <i data-lucide="alert-triangle"></i>
+            <span>Eliminar Definitivamente</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="btnDeleteConfirmTrash" onclick="handleConfirmSendToTrash()" style="background:#059669; border-color:#047857;">
+            <i data-lucide="archive"></i>
+            <span>Enviar a Papelera</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIÓN DE ÉXITO -->
+  <div class="toast-notification" id="toastNotification">
+    <div class="toast-icon" id="toastIcon"><i data-lucide="check"></i></div>
+    <div class="toast-message" id="toastMessage">Operación realizada con éxito</div>
+  </div>
+
+  <script src="js/chart.umd.min.js"></script>
+  <script src="js/logoData.js"></script>
+  <script src="js/membreteData.js?v=20261207_3"></script>
+  <script src="js/html2pdf.bundle.min.js"></script>
+
+  <!-- Firebase Cloud Firestore SDKs (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js?v=20261029_1"></script>
+
+  <script src="js/app.js?v=20261207_rev20"></script>
+  <script src="js/quote-pdf.js?v=20261207_1"></script>
+</body>
+
+</html>

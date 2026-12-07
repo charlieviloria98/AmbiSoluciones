@@ -1,0 +1,19 @@
+{
+  "name": "ambi-crm-operaciones",
+  "version": "1.0.0",
+  "description": "Sistema de Embudo de Ventas, Operaciones y Facturación para Servicios Ambientales",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "keywords": [
+    "crm",
+    "operaciones",
+    "control-plagas",
+    "gestion-ambiental",
+    "facturacion"
+  ],
+  "author": "Charlie Daniel",
+  "license": "MIT"
+}
