@@ -854,3 +854,7 @@
   .toast { min-width: 0; max-width: none; }
   .search { min-width: 0; flex: 1; }
 }
+
+/* ------------------------------ Icono girando (botones ocupados) ------------------------------ */
+.spin-icon { animation: spin-icon 0.9s linear infinite; }
+@keyframes spin-icon { to { transform: rotate(360deg); } }

@@ -1,0 +1,72 @@
+/**
+ * CONTROLADOR · NAVEGACIÓN
+ * Rutas por hash (#prospects, #clients…), menú lateral colapsable y móvil.
+ */
+const Nav = (() => {
+  const renderers = {};
+  let current = null;
+
+  function register(route, renderFn) {
+    renderers[route] = renderFn;
+  }
+
+  function routeFromHash() {
+    const r = window.location.hash.replace('#', '');
+    return AppConfig.routes[r] ? r : AppConfig.defaultRoute;
+  }
+
+  function go(route) {
+    if (!AppConfig.routes[route]) route = AppConfig.defaultRoute;
+    if (window.location.hash !== '#' + route) {
+      history.replaceState(null, '', '#' + route);
+    }
+    show(route);
+  }
+
+  function show(route) {
+    const changed = current !== route;
+    current = route;
+    LayoutView.setActiveRoute(route);
+    renderCurrent();
+    closeMobile();
+    if (changed) window.scrollTo({ top: 0 });
+  }
+
+  function renderCurrent() {
+    const fn = renderers[current];
+    if (fn) fn();
+    UI.refreshIcons();
+  }
+
+  function currentRoute() {
+    return current;
+  }
+
+  function closeMobile() {
+    document.getElementById('app').classList.remove('is-mobile-open');
+  }
+
+  function init() {
+    document.querySelectorAll('[data-route]').forEach(a => {
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        go(a.dataset.route);
+      });
+    });
+    window.addEventListener('hashchange', () => show(routeFromHash()));
+
+    const app = document.getElementById('app');
+    if (localStorage.getItem(AppConfig.storagePrefix + 'sidebar_collapsed') === '1') app.classList.add('is-collapsed');
+    document.getElementById('sidebarCollapse').addEventListener('click', () => {
+      app.classList.toggle('is-collapsed');
+      localStorage.setItem(AppConfig.storagePrefix + 'sidebar_collapsed', app.classList.contains('is-collapsed') ? '1' : '0');
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
+    });
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => app.classList.toggle('is-mobile-open'));
+    document.getElementById('sidebarScrim').addEventListener('click', closeMobile);
+
+    show(routeFromHash());
+  }
+
+  return { init, go, register, renderCurrent, currentRoute };
+})();
