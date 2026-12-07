@@ -191,6 +191,7 @@ const DashboardView = (() => {
       ${operationsCard()}`;
     UI.refreshIcons();
     renderDemandChart();
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (demandChart) renderDemandChart(); });
   }
 
   // Barras horizontales de una sola serie (un color: la magnitud es lo que importa)
@@ -209,7 +210,7 @@ const DashboardView = (() => {
       const lines = [];
       let line = '';
       words.forEach(w => {
-        if ((line + ' ' + w).trim().length > 26) { lines.push(line.trim()); line = w; } else line += ' ' + w;
+        if ((line + ' ' + w).trim().length > 20) { lines.push(line.trim()); line = w; } else line += ' ' + w;
       });
       if (line.trim()) lines.push(line.trim());
       return lines;
@@ -256,7 +257,8 @@ const DashboardView = (() => {
             border: { display: false }
           },
           y: {
-            ticks: { color: '#374151', font: { family: 'Plus Jakarta Sans', size: 12, weight: '600' } },
+            afterFit: scale => { scale.width = Math.max(scale.width, 150); },
+            ticks: { color: '#374151', padding: 6, font: { family: 'Plus Jakarta Sans', size: 12, weight: '600' } },
             grid: { display: false },
             border: { display: false }
           }

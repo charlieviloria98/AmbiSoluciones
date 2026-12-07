@@ -238,7 +238,7 @@ button.kpi:hover { border-color: var(--brand-200); box-shadow: var(--shadow-md);
 .kanban {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(280px, 1fr);
+  grid-auto-columns: minmax(250px, 1fr);
   gap: 14px;
   overflow-x: auto;
   padding-bottom: 12px;

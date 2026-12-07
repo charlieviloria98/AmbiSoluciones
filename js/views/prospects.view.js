@@ -26,7 +26,7 @@ const ProspectsView = {
   setViewToggle(view) {
     document.querySelectorAll('[data-prospect-view]').forEach(b => b.classList.toggle('is-active', b.dataset.prospectView === view));
     const tabs = document.getElementById('prospectFilterTabs');
-    if (tabs) tabs.style.visibility = view === 'board' ? 'hidden' : '';
+    if (tabs) tabs.hidden = view === 'board';
   },
 
   emptyList(hasQuery) {
