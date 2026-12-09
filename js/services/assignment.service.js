@@ -116,6 +116,31 @@ const AssignmentService = (() => {
     return wo;
   }
 
+  // Orden abierta (asignada o en curso) ligada a una cita de la agenda
+  function openOrderForAppointment(aptId) {
+    return WorkOrderModel.find(w => w.appointmentId === aptId && (w.status === 'asignada' || w.status === 'en_progreso')) || null;
+  }
+
+  /**
+   * Antes de marcar como atendida una cita que tiene orden de servicio abierta:
+   * pide confirmación y, si se acepta, cierra la orden para que el técnico no la siga viendo pendiente.
+   * @returns {Promise<boolean>} true si se puede continuar
+   */
+  async function confirmAttended(aptId) {
+    const wo = openOrderForAppointment(aptId);
+    if (!wo) return true;
+    const ok = await UI.confirm({
+      title: 'La visita tiene una orden de servicio abierta',
+      message: `La orden <strong>${esc(WorkOrderModel.code(wo))}</strong> está asignada a <strong>${esc(wo.technicianName)}</strong> (${esc(WorkOrderModel.statusConfig(wo.status).label.toLowerCase())}). Lo normal es que el técnico la complete y el cliente firme el acta.<br><br>Si la marcas como atendida aquí, la orden se cerrará sin acta firmada.`,
+      icon: 'clipboard-x',
+      tone: 'amber',
+      actions: [{ value: 'ok', label: 'Marcar atendida y cerrar la orden', variant: 'primary' }]
+    });
+    if (!ok) return false;
+    WorkOrderModel.update(wo.id, { status: 'cancelada', cancelReason: 'Visita marcada como atendida por la gerencia (sin acta)', cancelledAt: Utils.nowISO() });
+    return true;
+  }
+
   /**
    * Órdenes completadas por el técnico y aún no procesadas: marca la cita como atendida
    * en el histórico y, si el cliente no tiene más visitas abiertas, lo pasa a "Listo para facturar".
@@ -147,5 +172,5 @@ const AssignmentService = (() => {
     }
   }
 
-  return { createVisit, reschedule, updateTasks, cancel, reconcileCompleted, newTask };
+  return { createVisit, reschedule, updateTasks, cancel, reconcileCompleted, newTask, openOrderForAppointment, confirmAttended };
 })();

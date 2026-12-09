@@ -117,7 +117,8 @@ const Agenda = (() => {
     UI.toast(`Cita con ${apt.company}: ${Utils.formatDateLong(apt.date)}, ${apt.time}.`);
   }
 
-  function markAttended(aptId) {
+  async function markAttended(aptId) {
+    if (!(await AssignmentService.confirmAttended(aptId))) return;
     const card = document.getElementById(`apt-${aptId}`);
     if (card) card.classList.add('is-leaving');
     setTimeout(() => {

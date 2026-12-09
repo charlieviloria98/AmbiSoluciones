@@ -147,8 +147,20 @@ const CloudSync = (() => {
     );
   }
 
+  // Borra la caché persistente de Firestore (IndexedDB) de este equipo.
+  // Debe recargarse la página después: la instancia queda terminada.
+  async function wipeCache() {
+    if (!db) return;
+    try {
+      await db.terminate();
+      await db.clearPersistence();
+    } catch (err) {
+      console.warn('No se pudo borrar la caché local de Firestore:', err);
+    }
+  }
+
   function firestore() { return db; }
   function authInstance() { return auth; }
 
-  return { init, isReady, save, remove, seedIfEmpty, listen, status, getDoc, query, listenDoc, firestore, auth: authInstance };
+  return { init, isReady, save, remove, seedIfEmpty, listen, status, getDoc, query, listenDoc, wipeCache, firestore, auth: authInstance };
 })();

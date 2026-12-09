@@ -74,8 +74,32 @@ const DrawerView = (() => {
             ${UI.badge(st.label, st.badge)}
           </button>`;
         }).join('')}</div>` : ''}
+        ${clientMeetingAccordion()}
         <div id="drawerHistory">${historyHtml('client', c)}</div>
       </div>`;
+  }
+
+  // Cita sin técnico (reunión comercial, revisión de contrato…): usa los mismos campos que Drawer.schedule()
+  function clientMeetingAccordion() {
+    return `
+        <div class="accordion" id="scheduleAccordion" style="margin-top:10px">
+          <button type="button" class="accordion__toggle" onclick="this.parentElement.classList.toggle('is-open')">
+            ${UI.icon('calendar-plus')}<span>Agendar cita sin técnico (reunión)</span>${UI.icon('chevron-down', 'class="chev"')}
+          </button>
+          <div class="accordion__body">
+            <div class="form-grid">
+              <div class="field"><label for="dfAptDate">Fecha</label><input type="date" id="dfAptDate"></div>
+              <div class="field"><label for="dfAptTime">Hora</label><input type="time" id="dfAptTime" value="09:00"></div>
+              <div class="field span-2"><label for="dfAptType">Tipo</label>
+                <select id="dfAptType">${AppConfig.meetingTypes.client.map(t => `<option>${esc(t)}</option>`).join('')}</select>
+              </div>
+              <div class="field span-2"><label for="dfAptNote">Nota (opcional)</label><input type="text" id="dfAptNote" placeholder="Ej: Revisión del contrato con administración"></div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:12px">
+              <button type="button" class="btn btn--sm" onclick="Drawer.schedule()">${UI.icon('calendar-check')}<span>Agendar cita</span></button>
+            </div>
+          </div>
+        </div>`;
   }
 
   function schedulePanel(entityType, entity) {

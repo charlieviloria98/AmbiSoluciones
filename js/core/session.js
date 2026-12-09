@@ -33,14 +33,6 @@ const Session = (() => {
   }
 
   // ---------------- Caché local ----------------
-  function hasLocalData() {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(AppConfig.storagePrefix) && !KEEP_KEYS.has(k) && k !== SESSION_KEY) return true;
-    }
-    return false;
-  }
-
   // Borra los datos guardados en este equipo (al cerrar sesión o cambiar de usuario)
   function clearLocalData() {
     const keys = [];
@@ -96,15 +88,18 @@ const Session = (() => {
     user = { ...profile, uid: fbUser.uid, email: fbUser.email || profile.email };
 
     // Otro usuario usó este equipo: se descarta su caché local antes de mostrar datos
+    // (localStorage y la caché de Firestore, que el SDK sirve sin consultar las reglas).
+    // El administrador, en su primer ingreso tras la actualización (sin sesión previa), conserva lo guardado
+    // en este equipo: puede verlo todo y así no se pierde nada que no hubiera llegado a la nube.
     const previous = localStorage.getItem(SESSION_KEY);
-    if (previous !== user.uid) {
-      const mustReload = hasLocalData();
+    if (!previous && user.role === 'admin') {
+      localStorage.setItem(SESSION_KEY, user.uid);
+    } else if (previous !== user.uid) {
       clearLocalData();
       localStorage.setItem(SESSION_KEY, user.uid);
-      if (mustReload) {
-        location.reload();
-        return;
-      }
+      await CloudSync.wipeCache();
+      location.reload();
+      return;
     }
     onReady(user);
   }
@@ -116,7 +111,9 @@ const Session = (() => {
 
   async function signOut() {
     clearLocalData();
+    localStorage.removeItem(SESSION_KEY);
     try { await CloudSync.auth().signOut(); } catch (err) { console.warn(err); }
+    await CloudSync.wipeCache();
     location.reload();
   }
 

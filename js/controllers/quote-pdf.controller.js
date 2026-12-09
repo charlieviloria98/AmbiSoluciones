@@ -76,6 +76,10 @@ const QuotePdf = (() => {
     const e = CrmService.findEntity(type, id);
     if (!e) return;
     if (!e.quoteData) {
+      if (!Session.is('admin', 'gerente')) {
+        UI.toast('Este registro aún no tiene cotización.', 'info');
+        return;
+      }
       UI.toast('Este registro aún no tiene cotización. Créala primero.', 'info');
       QuoteEditor.open(type, id);
       return;

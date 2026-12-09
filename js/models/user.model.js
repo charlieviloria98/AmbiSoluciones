@@ -12,6 +12,8 @@ const UserModel = new Collection({
   seed: [],
   seedWhenEmpty: false,
   local: false,
+  // El técnico solo puede leer su propio perfil (las reglas no le muestran correos ni teléfonos del equipo)
+  query: () => (Session.is('tecnico') ? ['id', '==', Session.uid()] : null),
   sort: (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es')
 });
 

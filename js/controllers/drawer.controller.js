@@ -130,8 +130,9 @@ const Drawer = (() => {
     }
   }
 
-  function markAttended(aptId) {
+  async function markAttended(aptId) {
     if (!state) return;
+    if (!(await AssignmentService.confirmAttended(aptId))) return;
     CrmService.markAttended(aptId, state.type, state.id);
     refreshHistory();
     UI.toast('Cita marcada como atendida.');

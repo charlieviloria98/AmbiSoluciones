@@ -43,9 +43,11 @@ service cloud.firestore {
 
     // ---------------- Usuarios y roles ----------------
     match /users/{uid} {
-      // Cada quien lee su perfil (para validar el acceso); los activos leen el equipo (nombres y colores)
+      // Cada quien lee su propio perfil (para validar el acceso).
+      // Administración, gerencia y contabilidad leen todo el equipo; el técnico no ve correos ni teléfonos ajenos.
       allow get: if signedIn() && request.auth.uid == uid;
-      allow read: if isActive();
+      allow list: if signedIn() && resource.data.id == request.auth.uid;
+      allow read: if hasRole(['admin', 'gerente', 'contador']);
 
       // El administrador crea perfiles; el primer administrador se crea a sí mismo junto con config/bootstrap
       allow create: if (isAdmin() && validRole(request.resource.data.role) && request.resource.data.id == uid)
@@ -116,15 +118,22 @@ service cloud.firestore {
                   && isImage(request.resource.data.signatures.client.dataUrl)
                   && isImage(request.resource.data.signatures.technician.dataUrl))
             )
-            && (!('observations' in request.resource.data) || smallString(request.resource.data.observations, 4000)));
+            && (!('observations' in request.resource.data) || smallString(request.resource.data.observations, 4000))
+            && (!('tasks' in request.resource.data) || (request.resource.data.tasks is list && request.resource.data.tasks.size() <= 80))
+            && (!('evidenceCount' in request.resource.data) || (request.resource.data.evidenceCount is int && request.resource.data.evidenceCount >= 0 && request.resource.data.evidenceCount <= 60))
+            && (!('signatures' in request.resource.data) || request.resource.data.signatures == null
+                || (request.resource.data.signatures.keys().hasOnly(['client', 'technician'])
+                    && (!('client' in request.resource.data.signatures) || smallString(request.resource.data.signatures.client.get('name', ''), 120)))));
     }
 
     // Fotos de evidencia (una por documento, JPEG comprimido)
     match /wo_evidence/{id} {
       function orderOf(woId) { return get(/databases/$(database)/documents/work_orders/$(woId)).data; }
+      // El técnico solo ve y borra fotos de órdenes que hoy son suyas (si la reasignan, pierde el acceso)
       allow read: if hasRole(['admin', 'gerente', 'contador'])
         || (isTech() && resource.data.technicianId == request.auth.uid);
       allow create: if isTech()
+        && request.resource.data.id == id && id.matches('^[A-Za-z0-9_-]{1,40}$')
         && request.resource.data.technicianId == request.auth.uid
         && orderOf(request.resource.data.workOrderId).technicianId == request.auth.uid
         && orderOf(request.resource.data.workOrderId).status == 'en_progreso'
@@ -132,6 +141,7 @@ service cloud.firestore {
         && smallString(request.resource.data.note, 500);
       allow delete: if isStaff()
         || (isTech() && resource.data.technicianId == request.auth.uid
+            && orderOf(resource.data.workOrderId).technicianId == request.auth.uid
             && orderOf(resource.data.workOrderId).status == 'en_progreso');
       allow update: if false;
     }
