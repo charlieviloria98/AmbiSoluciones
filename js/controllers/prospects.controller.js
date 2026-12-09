@@ -55,23 +55,22 @@ const Prospects = (() => {
     const form = document.getElementById('newProspectForm');
     if (form) form.reset();
     ProspectsView.renderStatusOptions(StatusModel.firstId());
-    ProspectsView.renderServicesPicker();
     UI.openModal('newProspectModal');
   }
 
   function submitCreate(e) {
     e.preventDefault();
-    const services = [...document.querySelectorAll('#prospectServicesPicker input:checked')].map(i => i.value);
+    // El valor y los servicios se definen después, al cotizar desde la ficha
     const p = ProspectModel.create({
       company: Forms.value('prospectCompany'),
       contactPerson: Forms.value('prospectName'),
       phone: Forms.value('prospectPhone'),
       email: Forms.value('prospectEmail'),
       status: Forms.value('prospectStatus') || StatusModel.firstId(),
-      estimatedValue: Forms.value('prospectValue') || 'Por definir',
+      estimatedValue: 'Por definir',
       source: Forms.value('prospectSource'),
-      services,
-      service: services.join(' • ') || 'Por definir',
+      services: [],
+      service: 'Por definir',
       notes: Forms.value('prospectNotes')
     });
     UI.closeModal('newProspectModal');

@@ -143,14 +143,5 @@ const ProspectsView = {
     const select = document.getElementById('prospectStatus');
     if (!select) return;
     select.innerHTML = StatusModel.all().map(st => `<option value="${esc(st.id)}" ${st.id === selected ? 'selected' : ''}>${esc(st.name)}</option>`).join('');
-  },
-
-  renderServicesPicker() {
-    const el = document.getElementById('prospectServicesPicker');
-    if (!el) return;
-    const list = ServiceModel.all();
-    el.innerHTML = list.length
-      ? list.map(s => `<label class="chip" style="cursor:pointer"><input type="checkbox" value="${esc(s.title)}" style="margin-right:6px; accent-color:var(--brand-600)">${esc(s.title)}</label>`).join('')
-      : '<span class="field__hint">No hay servicios en el catálogo todavía.</span>';
   }
 };
