@@ -1,8 +1,145 @@
 rules_version = '2';
+
+// =====================================================================
+// AMBISOLUCIONES CRM · REGLAS DE SEGURIDAD DE FIRESTORE
+// Toda lectura/escritura exige sesión (Firebase Authentication) y un perfil
+// ACTIVO en /users/{uid} con uno de estos roles:
+//   admin    · ve y gestiona todo, incluidos los usuarios.
+//   gerente  · comercial y operación: prospectos, clientes, agenda, asignaciones.
+//   contador · consulta clientes y trabajos; gestiona la contabilidad.
+//   tecnico  · solo SUS órdenes de servicio (sin precios) y sus evidencias.
+// Lo que no se permite explícitamente queda denegado.
+// =====================================================================
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+
+    // ---------------- Funciones de apoyo ----------------
+    function signedIn() { return request.auth != null; }
+    function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isActive() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && profile().active == true;
     }
+    function hasRole(roles) { return isActive() && profile().role in roles; }
+    function isAdmin() { return hasRole(['admin']); }
+    function isStaff() { return hasRole(['admin', 'gerente']); }
+    function isAccounting() { return hasRole(['admin', 'contador']); }
+    function isTech() { return hasRole(['tecnico']); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function validRole(r) { return r in ['admin', 'gerente', 'contador', 'tecnico']; }
+    function smallString(v, max) { return v is string && v.size() <= max; }
+    function isImage(v) { return v is string && v.size() < 950000 && v.matches('^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$'); }
+
+    // ---------------- Inicialización (primer administrador) ----------------
+    // Documento público que solo indica si el sistema ya tiene administrador.
+    match /config/bootstrap {
+      allow get: if true;
+      allow create: if signedIn()
+        && request.resource.data.adminUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      allow update, delete: if false;
+    }
+
+    // ---------------- Usuarios y roles ----------------
+    match /users/{uid} {
+      // Cada quien lee su perfil (para validar el acceso); los activos leen el equipo (nombres y colores)
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow read: if isActive();
+
+      // El administrador crea perfiles; el primer administrador se crea a sí mismo junto con config/bootstrap
+      allow create: if (isAdmin() && validRole(request.resource.data.role) && request.resource.data.id == uid)
+        || (signedIn() && request.auth.uid == uid
+            && !exists(/databases/$(database)/documents/config/bootstrap)
+            && existsAfter(/databases/$(database)/documents/config/bootstrap)
+            && request.resource.data.role == 'admin'
+            && request.resource.data.active == true
+            && request.resource.data.id == uid);
+
+      // Administrador: todo (pero no puede quitarse a sí mismo el rol ni desactivarse)
+      // Gerente: solo color y disponibilidad de los técnicos
+      allow update: if (isAdmin() && validRole(request.resource.data.role)
+            && request.resource.data.id == resource.data.id
+            && (uid != request.auth.uid || (request.resource.data.role == 'admin' && request.resource.data.active == true)))
+        || (hasRole(['gerente']) && resource.data.role == 'tecnico'
+            && changed().hasOnly(['color', 'availability', 'updatedAt']));
+      allow delete: if false; // se desactiva, nunca se borra
+    }
+
+    // ---------------- Configuraciones compartidas ----------------
+    match /settings/{docId} {
+      allow read: if isActive()
+        && (docId in ['checklists', 'manager_signature'] || (docId == 'accounting' && isAccounting()));
+      allow write: if (docId == 'checklists' && isStaff())
+        || (docId == 'manager_signature' && isStaff() && isImage(request.resource.data.dataUrl))
+        || (docId == 'accounting' && isAccounting());
+    }
+
+    // ---------------- Comercial (gerencia y administración) ----------------
+    match /prospects/{id} { allow read, write: if isStaff(); }
+    match /prospect_statuses/{id} { allow read, write: if isStaff(); }
+    match /appointments/{id} { allow read, write: if isStaff(); }
+    match /trash/{id} { allow read, write: if isStaff(); }
+    match /services_catalog/{id} {
+      allow read: if hasRole(['admin', 'gerente', 'contador']);
+      allow write: if isStaff();
+    }
+
+    // Clientes: el contador los consulta para facturar, pero no los modifica
+    match /clients/{id} {
+      allow read: if hasRole(['admin', 'gerente', 'contador']);
+      allow write: if isStaff();
+    }
+    match /finished_clients/{id} {
+      allow read: if hasRole(['admin', 'gerente', 'contador']);
+      allow write: if isStaff();
+    }
+
+    // ---------------- Órdenes de servicio ----------------
+    match /work_orders/{id} {
+      allow read: if hasRole(['admin', 'gerente', 'contador'])
+        || (isTech() && resource.data.technicianId == request.auth.uid);
+      allow create, delete: if isStaff();
+      // Gerencia: todo. Técnico: solo campos de ejecución de SU orden y en el orden correcto:
+      // asignada → en_progreso → completada (una vez completada ya no la modifica).
+      allow update: if isStaff()
+        || (isTech()
+            && resource.data.technicianId == request.auth.uid
+            && request.resource.data.technicianId == request.auth.uid
+            && resource.data.status in ['asignada', 'en_progreso']
+            && changed().hasOnly(['status', 'startedAt', 'completedAt', 'tasks', 'observations',
+                                  'evidenceCount', 'signatures', 'managerSignature', 'updatedAt'])
+            && (
+              request.resource.data.status == resource.data.status
+              || (resource.data.status == 'asignada' && request.resource.data.status == 'en_progreso')
+              || (resource.data.status == 'en_progreso' && request.resource.data.status == 'completada'
+                  && isImage(request.resource.data.signatures.client.dataUrl)
+                  && isImage(request.resource.data.signatures.technician.dataUrl))
+            )
+            && (!('observations' in request.resource.data) || smallString(request.resource.data.observations, 4000)));
+    }
+
+    // Fotos de evidencia (una por documento, JPEG comprimido)
+    match /wo_evidence/{id} {
+      function orderOf(woId) { return get(/databases/$(database)/documents/work_orders/$(woId)).data; }
+      allow read: if hasRole(['admin', 'gerente', 'contador'])
+        || (isTech() && resource.data.technicianId == request.auth.uid);
+      allow create: if isTech()
+        && request.resource.data.technicianId == request.auth.uid
+        && orderOf(request.resource.data.workOrderId).technicianId == request.auth.uid
+        && orderOf(request.resource.data.workOrderId).status == 'en_progreso'
+        && isImage(request.resource.data.dataUrl)
+        && smallString(request.resource.data.note, 500);
+      allow delete: if isStaff()
+        || (isTech() && resource.data.technicianId == request.auth.uid
+            && orderOf(resource.data.workOrderId).status == 'en_progreso');
+      allow update: if false;
+    }
+
+    // ---------------- Contabilidad (contador y administración) ----------------
+    match /invoices/{id} { allow read, write: if isAccounting(); }
+    match /tech_payments/{id} { allow read, write: if isAccounting(); }
+    match /ledger/{id} { allow read, write: if isAccounting(); }
+    match /payroll_runs/{id} { allow read, write: if isAccounting(); }
   }
 }

@@ -17,6 +17,13 @@ const QuotePdf = (() => {
   }
 
   async function getRendered() {
+    // Documentos externos (p. ej. acta de servicio): traen su propia función de render
+    if (doc.kind === 'custom') {
+      if (cache && cache.key === doc.key) return cache.rendered;
+      const rendered = await doc.render();
+      cache = { key: doc.key, rendered };
+      return rendered;
+    }
     const e = entity();
     if (!e) throw new Error('Registro no encontrado');
     const key = cacheKey(e);
@@ -62,7 +69,7 @@ const QuotePdf = (() => {
       b.classList.toggle('is-green', on && doc.template === 'plagas');
       b.classList.toggle('is-blue', on && doc.template === 'aseo');
     });
-    document.getElementById('documentEditBtn').hidden = doc.kind !== 'quote' || doc.type === 'finished-client';
+    document.getElementById('documentEditBtn').hidden = doc.kind !== 'quote' || doc.type === 'finished-client' || !Session.is('admin', 'gerente');
   }
 
   function openQuote(type, id) {
@@ -92,6 +99,19 @@ const QuotePdf = (() => {
     renderPreview();
   }
 
+  /**
+   * Muestra cualquier documento con membrete en la misma vista previa.
+   * @param {{title:string, subtitle?:string, key:string, render:()=>Promise, fileName:string}} opts
+   */
+  function openCustom(opts) {
+    doc = { kind: 'custom', type: null, id: null, template: null, ...opts };
+    UI.setText('documentModalTitle', opts.title);
+    UI.setText('documentModalSubtitle', opts.subtitle || 'Vista previa en tamaño carta con el membrete oficial.');
+    syncTemplateToggle();
+    UI.openModal('documentModal');
+    renderPreview();
+  }
+
   function setTemplate(template) {
     if (!doc || doc.kind !== 'quote' || doc.template === template) return;
     doc.template = template === 'aseo' ? 'aseo' : 'plagas';
@@ -112,13 +132,13 @@ const QuotePdf = (() => {
   }
 
   async function download() {
-    const e = entity();
+    const e = doc && doc.kind === 'custom' ? { company: '' } : entity();
     if (!e) return;
     const restore = UI.setButtonBusy(document.getElementById('documentDownloadBtn'), 'Generando PDF…');
     try {
       const rendered = await getRendered();
       const pdf = await PdfEngine.buildPdfFromPages(rendered);
-      const name = fileName(e);
+      const name = doc.kind === 'custom' ? doc.fileName : fileName(e);
       pdf.save(name);
       UI.toast(`PDF "${name}" descargado.`);
     } catch (err) {
@@ -130,7 +150,7 @@ const QuotePdf = (() => {
   }
 
   async function print() {
-    const e = entity();
+    const e = doc && doc.kind === 'custom' ? { company: doc.title } : entity();
     if (!e) return;
     try {
       const rendered = await getRendered();
@@ -153,5 +173,5 @@ const QuotePdf = (() => {
     UI.closeModal('documentModal');
   }
 
-  return { openQuote, openWorkOrder, setTemplate, download, print, editQuote, close };
+  return { openQuote, openWorkOrder, openCustom, setTemplate, download, print, editQuote, close };
 })();

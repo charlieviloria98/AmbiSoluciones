@@ -214,6 +214,13 @@ const Utils = (() => {
     return [];
   }
 
+  // Solo acepta imágenes incrustadas (data:image/…;base64) para fotos y firmas:
+  // evita que un valor manipulado inyecte atributos o URLs en el HTML.
+  function safeDataImage(url) {
+    const s = String(url || '');
+    return /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
+  }
+
   // ---------- Varios ----------
   function debounce(fn, wait = 160) {
     let t = null;
@@ -252,7 +259,7 @@ const Utils = (() => {
     parseMoney, formatMoney, formatMoneyShort,
     toISODate, todayISO, parseISODate, daysFromToday, formatTime12h, to24h,
     formatDateLong, formatDateShort, relativeDayLabel, dayParts, formatTimestamp, formatTodayLong, greeting,
-    uid, nowISO, clone, servicesOf, debounce, downloadText, exportCsv
+    uid, nowISO, clone, servicesOf, safeDataImage, debounce, downloadText, exportCsv
   };
 })();
 

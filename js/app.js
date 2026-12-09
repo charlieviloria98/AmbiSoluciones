@@ -135,7 +135,7 @@ const App = (() => {
       .filter(c => c && typeof c.init === 'function');
     return [
       Dashboard, Prospects, Clients, Finished, Agenda, Statuses, Trash, QuoteEditor, Notifications,
-      CalendarCtrl, WorkOrders, TechWork, Admin, ...accounting
+      CalendarCtrl, WorkOrders, TechWork, Admin, OpsConfig, ...accounting
     ];
   }
 

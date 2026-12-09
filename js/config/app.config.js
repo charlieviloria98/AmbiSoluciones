@@ -40,7 +40,7 @@ const AppConfig = Object.freeze({
     payroll: { title: 'Nómina y tesorería', icon: 'wallet', roles: ['admin', 'contador'] },
     'accounting-settings': { title: 'Sistema contable', icon: 'settings-2', roles: ['admin', 'contador'] },
     users: { title: 'Usuarios y roles', icon: 'users-round', roles: ['admin'] },
-    checklists: { title: 'Listas de chequeo', icon: 'list-checks', roles: ['admin', 'gerente'] },
+    checklists: { title: 'Configuración operativa', icon: 'list-checks', roles: ['admin', 'gerente'] },
     trash: { title: 'Papelera', icon: 'trash-2', roles: ['admin', 'gerente'] }
   },
   defaultRoute: 'dashboard',
