@@ -12,7 +12,11 @@
       "package.json",
       "package-lock.json",
       "**/*.log",
-      "README.md"
+      "README.md",
+      ".git/**",
+      "**/.git/**",
+      ".firebase/**",
+      ".gitignore"
     ],
     "rewrites": [
       {
