@@ -83,6 +83,8 @@ const App = (() => {
 
   function wireKeyboard() {
     document.addEventListener('keydown', e => {
+      // El autocompletado del navegador dispara keydown sin tecla (e.key indefinido)
+      if (!e.key) return;
       const key = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && key === 'k') {
         e.preventDefault();
@@ -145,7 +147,7 @@ const App = (() => {
 
   // Se llama una sola vez, cuando la sesión es válida
   function start(user) {
-    if (started) return;
+    if (started) { AuthView.hide(); return; }
     started = true;
     AuthView.hide();
     wireEvents();
@@ -163,9 +165,27 @@ const App = (() => {
     UI.refreshIcons();
   }
 
+  // Aviso para la pantalla de acceso que sobrevive a la recarga
+  const AUTH_NOTICE_KEY = AppConfig.storagePrefix + 'auth_notice';
+
   function boot() {
     UI.refreshIcons();
-    Session.start(start, info => AuthView.show(info));
+    let pending = null;
+    try { pending = JSON.parse(sessionStorage.getItem(AUTH_NOTICE_KEY) || 'null'); } catch (err) { pending = null; }
+    sessionStorage.removeItem(AUTH_NOTICE_KEY);
+
+    Session.start(start, info => {
+      // La sesión se cerró con la app ya en marcha (otra pestaña, datos del sitio borrados,
+      // sesión vencida, cuenta desactivada…): las escuchas de la nube quedaron rechazadas y
+      // la app no puede reanudarse en caliente. Se recarga para empezar limpio.
+      if (started) {
+        sessionStorage.setItem(AUTH_NOTICE_KEY, JSON.stringify(info.error ? info : { notice: 'Tu sesión se cerró. Ingresa de nuevo.' }));
+        location.reload();
+        return;
+      }
+      AuthView.show(pending ? { ...pending, ...info, error: info.error || pending.error } : info);
+      pending = null;
+    });
   }
 
   return { boot };
