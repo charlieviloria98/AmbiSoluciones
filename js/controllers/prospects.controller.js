@@ -95,6 +95,8 @@ const Prospects = (() => {
     if (!client) return;
     if (Drawer.current()) Drawer.close();
     UI.toast(`¡${client.company} ahora es cliente activo!`);
+    // Siguiente paso: asignar el técnico según la disponibilidad del cliente
+    Assignment.open('client', client.id, { reason: 'Nuevo cliente: indica su disponibilidad y elige el técnico que atenderá la solicitud.' });
   }
 
   // ---------- Eliminar ----------

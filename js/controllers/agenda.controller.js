@@ -33,12 +33,45 @@ const Agenda = (() => {
     setFormType(type, entityId);
     document.getElementById('aptDate').value = Utils.todayISO();
     document.getElementById('aptTime').value = '09:00';
+    AgendaView.renderTechnicianOptions();
+    checkSlot();
     UI.openModal('appointmentModal');
+  }
+
+  // Abre el modal con fecha y hora ya elegidas (clic en un espacio libre del calendario)
+  function openAt(date, time, technicianId = '') {
+    openCreate('client');
+    document.getElementById('aptDate').value = date;
+    if (time) document.getElementById('aptTime').value = time;
+    if (technicianId) document.getElementById('aptTechnician').value = technicianId;
+    checkSlot();
+  }
+
+  // Valida en vivo el espacio del técnico elegido
+  function checkSlot() {
+    const box = document.getElementById('aptSlotCheck');
+    if (!box) return;
+    const techId = Forms.value('aptTechnician');
+    if (!techId) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    const entity = CrmService.findEntity(formType, Forms.value('aptEntitySelect'));
+    const res = Availability.check(techId, Forms.value('aptDate'), Forms.value('aptTime'), Number(Forms.value('aptDuration')) || 60, {
+      clientAvailability: entity && entity.availability ? entity.availability : null
+    });
+    box.hidden = false;
+    box.innerHTML = res.ok
+      ? `<div class="callout callout--green">${UI.icon('check-circle-2')}<div>Espacio libre en el calendario de <strong>${esc(UserModel.nameOf(techId))}</strong>. Se creará su orden de servicio con la lista de chequeo.</div></div>`
+      : `<div class="callout callout--amber">${UI.icon('alert-triangle')}<div>${res.reasons.map(r => esc(r)).join('<br>')}</div></div>`;
+    UI.refreshIcons();
   }
 
   function setFormType(type, entityId = '') {
     formType = type === 'client' ? 'client' : 'prospect';
     AgendaView.renderEntityOptions(formType, entityId);
+    checkSlot();
     UI.refreshIcons();
   }
 
@@ -49,12 +82,33 @@ const Agenda = (() => {
       UI.toast('Selecciona una empresa.', 'error');
       return;
     }
-    const apt = CrmService.scheduleAppointment(formType, entityId, {
-      date: Forms.value('aptDate'),
-      time: Forms.value('aptTime'),
-      meetingType: Forms.value('aptMeetingType'),
-      objective: Forms.value('aptObjective')
-    });
+    const technicianId = Forms.value('aptTechnician');
+    const durationMin = Number(Forms.value('aptDuration')) || 60;
+    let apt = null;
+    if (technicianId) {
+      // Con técnico: la cita ocupa su calendario y se crea su orden de servicio
+      const entity = CrmService.findEntity(formType, entityId);
+      const res = AssignmentService.createVisit({
+        entityType: formType,
+        entityId,
+        technicianId,
+        date: Forms.value('aptDate'),
+        start: Forms.value('aptTime'),
+        durationMin,
+        meetingType: Forms.value('aptMeetingType'),
+        instructions: Forms.value('aptObjective'),
+        tasks: Checklists.suggestedTasks(entity).map(t => t.text)
+      });
+      apt = res && res.appointment;
+    } else {
+      apt = CrmService.scheduleAppointment(formType, entityId, {
+        date: Forms.value('aptDate'),
+        time: Forms.value('aptTime'),
+        meetingType: Forms.value('aptMeetingType'),
+        objective: Forms.value('aptObjective'),
+        durationMin
+      });
+    }
     if (!apt) {
       UI.toast('No se pudo agendar la cita.', 'error');
       return;
@@ -76,5 +130,5 @@ const Agenda = (() => {
     Nav.register('calendar', render);
   }
 
-  return { init, render, setFilter, onSearch, openCreate, setFormType, submitCreate, markAttended };
+  return { init, render, setFilter, onSearch, openCreate, openAt, checkSlot, setFormType, submitCreate, markAttended };
 })();

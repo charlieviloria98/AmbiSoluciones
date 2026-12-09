@@ -45,9 +45,11 @@ const ClientsView = {
           <div class="record__note" title="${esc(c.lastServiceDate || '')}">${UI.icon('calendar-clock')}<span>${esc(c.lastServiceDate || 'Sin visitas programadas')}</span></div>
         </div>
         <div class="record__actions" onclick="event.stopPropagation()">
+          ${Session.is('admin', 'gerente') ? `<button class="btn btn--sm" onclick="Assignment.open('client', '${esc(c.id)}')" title="Asignar técnico según disponibilidad">${UI.icon('user-cog')}<span>Asignar</span></button>` : ''}
           <button class="btn btn--sm" onclick="QuotePdf.openWorkOrder('${esc(c.id)}')" title="Orden de trabajo en PDF (sin precios)">${UI.icon('file-down')}<span>Orden</span></button>
+          ${Session.is('admin', 'gerente') ? `
           <button class="icon-btn icon-btn--sm icon-btn--brand" onclick="Clients.finish('${esc(c.id)}')" data-tip="Finalizar servicio">${UI.icon('check-check')}</button>
-          <button class="icon-btn icon-btn--sm icon-btn--danger" onclick="Clients.remove('${esc(c.id)}')" data-tip="Eliminar">${UI.icon('trash-2')}</button>
+          <button class="icon-btn icon-btn--sm icon-btn--danger" onclick="Clients.remove('${esc(c.id)}')" data-tip="Eliminar">${UI.icon('trash-2')}</button>` : ''}
         </div>
       </div>`;
   },

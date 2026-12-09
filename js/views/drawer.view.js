@@ -56,6 +56,28 @@ const DrawerView = (() => {
       </div>`;
   }
 
+  // Visitas técnicas de un cliente: se asignan con el asistente (técnico + disponibilidad)
+  function clientVisitsPanel(c) {
+    const orders = WorkOrderModel.forClient(c.id).filter(w => w.entityType === 'client');
+    const av = c.availability ? Availability.describe(c.availability) : 'Sin registrar';
+    return `
+      <div class="panel">
+        <div class="panel__title">${UI.icon('calendar-clock')}Visitas técnicas</div>
+        <div class="spec" style="margin-bottom:12px"><small>Disponibilidad del cliente</small><span>${esc(av)}</span></div>
+        <button type="button" class="btn btn--primary btn--sm btn--block" onclick="Assignment.open('client', '${esc(c.id)}')">${UI.icon('user-cog')}<span>Asignar técnico y agendar visita</span></button>
+        ${orders.length ? `<div class="wo-mini-list">${orders.map(w => {
+          const st = WorkOrderModel.statusConfig(w.status);
+          const pr = WorkOrderModel.progress(w);
+          return `<button type="button" class="wo-mini" onclick="WorkOrders.open('${esc(w.id)}')">
+            <span class="tech-dot" style="background:${esc(UserModel.colorOf(w.technicianId))}"></span>
+            <span class="wo-mini__main"><b>${esc(Utils.formatDateShort(w.date))} · ${esc(Utils.formatTime12h(w.start))}</b><small>${esc(w.technicianName)} · ${pr.done}/${pr.total} tareas</small></span>
+            ${UI.badge(st.label, st.badge)}
+          </button>`;
+        }).join('')}</div>` : ''}
+        <div id="drawerHistory">${historyHtml('client', c)}</div>
+      </div>`;
+  }
+
   function schedulePanel(entityType, entity) {
     const types = AppConfig.meetingTypes[entityType === 'client' ? 'client' : 'prospect'];
     return `
@@ -183,7 +205,7 @@ const DrawerView = (() => {
                 }).join('')}
               </div>
             </div>
-            ${schedulePanel('client', c)}
+            ${Session.is('contador') ? `<div class="panel"><div class="panel__title">${UI.icon('history')}Histórico de visitas</div><div id="drawerHistory">${historyHtml('client', c)}</div></div>` : clientVisitsPanel(c)}
             <div class="panel">
               <div class="panel__title">${UI.icon('clipboard-list')}Notas técnicas para la cuadrilla</div>
               <div class="field"><textarea id="dfNotes" rows="5" placeholder="Permisos de ingreso, EPP requeridos, persona que recibe…">${esc(c.notes || '')}</textarea></div>

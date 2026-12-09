@@ -42,6 +42,7 @@ const AgendaView = {
             <span class="event__type">· ${esc(a.meetingType || 'Cita')}</span>
           </div>
           ${a.objective ? `<div class="event__objective">${esc(a.objective)}</div>` : ''}
+          ${a.technicianId ? `<div class="event__tech"><span class="tech-dot" style="background:${esc(UserModel.colorOf(a.technicianId))}"></span>${esc(a.technicianName || UserModel.nameOf(a.technicianId))}${a.end ? ` · hasta ${esc(Utils.formatTime12h(a.end))}` : ''}</div>` : ''}
           <div class="event__meta">
             ${a.contactPerson ? `<span>${UI.icon('user')}${esc(a.contactPerson)}</span>` : ''}
             ${a.phone ? `<span>${UI.icon('phone')}${esc(a.phone)}</span>` : ''}
@@ -85,6 +86,18 @@ const AgendaView = {
         ${items.map(a => this.event(a)).join('')}
       </div>`).join('')}</div>`;
     UI.refreshIcons();
+  },
+
+  renderTechnicianOptions() {
+    const tech = document.getElementById('aptTechnician');
+    if (tech) {
+      tech.innerHTML = `<option value="">Sin técnico (reunión comercial)</option>` +
+        UserModel.technicians().map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+    }
+    const dur = document.getElementById('aptDuration');
+    if (dur) {
+      dur.innerHTML = AppConfig.visitDurations.map(d => `<option value="${d}" ${d === 60 ? 'selected' : ''}>${d < 60 ? d + ' min' : (d / 60).toString().replace('.', ',') + (d === 60 ? ' hora' : ' horas')}</option>`).join('');
+    }
   },
 
   // Formulario del modal

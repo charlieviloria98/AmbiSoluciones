@@ -18,6 +18,11 @@ const Drawer = (() => {
     state = { type, id };
     const html = type === 'prospect' ? DrawerView.prospect(e) : type === 'client' ? DrawerView.client(e) : DrawerView.finished(e);
     UI.openDrawer(html);
+    // El contador consulta la ficha, pero no la modifica (las reglas de la nube también lo impiden)
+    const readonly = !Session.is('admin', 'gerente');
+    const drawer = document.getElementById('detailDrawer');
+    drawer.classList.toggle('is-readonly', readonly);
+    if (readonly) drawer.querySelectorAll('#drawerContent input, #drawerContent textarea, #drawerContent select').forEach(el => { el.disabled = true; });
   }
 
   function close() {
@@ -74,7 +79,7 @@ const Drawer = (() => {
   }
 
   function save({ silent = false, keepOpen = false } = {}) {
-    if (!state || state.type === 'finished-client') return null;
+    if (!state || state.type === 'finished-client' || !Session.is('admin', 'gerente')) return null;
     const patch = collect();
     if (!patch) return null;
     if (!patch.company) {
