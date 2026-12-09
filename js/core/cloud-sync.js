@@ -96,12 +96,21 @@ const CloudSync = (() => {
     let ref = db.collection(collection);
     if (where) ref = ref.where(where[0], where[1], where[2]);
     let first = true;
+    let skippedEmpty = false;
     // includeMetadataChanges: avisa cuando el servidor confirma los datos que llegaron de la caché
     // (sin eso el indicador se quedaba en "Sin conexión" si nada había cambiado).
     return ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
-      const dataChanged = first || snapshot.docChanges().length > 0;
+      const fromCache = snapshot.metadata.fromCache;
+      let dataChanged = first || snapshot.docChanges().length > 0;
       first = false;
-      if (dataChanged && !(ignoreEmpty && snapshot.empty)) {
+      // ignoreEmpty solo descarta una colección vacía que viene de la CACHÉ (p. ej. recién borrada la
+      // caché del navegador). Si el SERVIDOR confirma que está vacía, es real: se aplica, para que los
+      // registros eliminados no sigan apareciendo.
+      if (!fromCache && skippedEmpty) dataChanged = true;
+      if (dataChanged && ignoreEmpty && snapshot.empty && fromCache) {
+        skippedEmpty = true;
+      } else if (dataChanged) {
+        skippedEmpty = false;
         const docs = [];
         snapshot.forEach(doc => docs.push(doc.data()));
         onData(docs, snapshot.metadata);

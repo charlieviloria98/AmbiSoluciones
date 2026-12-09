@@ -7,7 +7,7 @@ const ProspectModel = new Collection({
   name: 'prospects',
   cloud: 'prospects',
   storageKey: AppConfig.storagePrefix + 'prospects',
-  seed: SeedData.prospects,
+  seed: DEMO_DATA ? SeedData.prospects : [], // datos de ejemplo solo con emuladores
   ignoreEmptySnapshot: true,
   sort: Collection.newestFirst
 });

@@ -1,7 +1,13 @@
 /**
  * AMBISOLUCIONES CRM · DATOS INICIALES
- * Se usan solo cuando no hay datos locales ni en la nube (primer uso).
+ * - Etapas del embudo y servicios: configuración base que el administrador
+ *   carga en una base vacía.
+ * - Prospectos, clientes, finalizados y citas: DATOS DE EJEMPLO que solo se usan
+ *   en las pruebas con emuladores (?emulador). En producción nunca se cargan,
+ *   para que lo que el usuario borra no vuelva a aparecer.
  */
+const DEMO_DATA = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emulador(=|&|$)/.test(location.search);
+
 const SeedData = (() => {
   const prospects = [
   {

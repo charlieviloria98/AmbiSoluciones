@@ -12,6 +12,9 @@ const Session = (() => {
   const KEEP_KEYS = new Set([AppConfig.storagePrefix + 'sidebar_collapsed']);
   let user = null;
   let creatingAdmin = false;
+  // Marca de "primer uso": se pone al crear el administrador inicial y sobrevive a la recarga
+  // posterior (sessionStorage); el arranque la consume una sola vez para sembrar la base.
+  const FIRST_RUN_KEY = AppConfig.storagePrefix + 'first_run';
 
   // ---------------- Consulta ----------------
   function current() { return user; }
@@ -30,6 +33,13 @@ const Session = (() => {
     const preferred = (AppConfig.roles[role()] || {}).home;
     if (preferred && can(preferred)) return preferred;
     return Object.keys(AppConfig.routes).find(can) || AppConfig.defaultRoute;
+  }
+
+  // Devuelve true una sola vez, en el primer arranque tras crear el administrador inicial
+  function consumeFirstRun() {
+    const first = sessionStorage.getItem(FIRST_RUN_KEY) === '1';
+    sessionStorage.removeItem(FIRST_RUN_KEY);
+    return first;
   }
 
   // ---------------- Caché local ----------------
@@ -145,6 +155,7 @@ const Session = (() => {
       });
       batch.set(db.collection('config').doc('bootstrap'), { adminUid: id, createdAt: now });
       await batch.commit();
+      sessionStorage.setItem(FIRST_RUN_KEY, '1');
       creatingAdmin = false;
       await resolveProfile(cred.user, onReady, onSignedOut);
     } catch (err) {
@@ -194,7 +205,7 @@ const Session = (() => {
   }
 
   return {
-    current, uid, role, is, roleLabel, can, home,
+    current, uid, role, is, roleLabel, can, home, consumeFirstRun,
     start, signIn, signOut, resetPassword, isBootstrapped, createFirstAdmin, createAccount,
     clearLocalData, errorMessage
   };

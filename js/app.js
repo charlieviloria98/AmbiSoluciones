@@ -119,9 +119,15 @@ const App = (() => {
 
   async function connectCloud(role) {
     const models = modelsForRole(role);
-    // Solo el administrador siembra los datos de ejemplo en una base vacía
+    // Solo el administrador siembra la base:
+    //  - configuración (etapas del embudo y servicios) si esas colecciones están vacías;
+    //  - datos de ejemplo (prospectos, clientes…) únicamente al crear el administrador inicial.
+    //    Nunca después: si el usuario borra sus registros, no deben reaparecer.
     if (role === 'admin') {
-      await Promise.all(models.filter(m => m.seedWhenEmpty && m.seed.length).map(m => m.seedCloud()));
+      const config = [StatusModel, ServiceModel];
+      const firstRun = Session.consumeFirstRun();
+      const toSeed = models.filter(m => m.seed.length && (config.includes(m) || firstRun));
+      await Promise.all(toSeed.map(m => m.seedCloud()));
     }
     models.forEach(m => m.listenCloud());
     settingsForRole(role).forEach(id => Settings.listen(id));

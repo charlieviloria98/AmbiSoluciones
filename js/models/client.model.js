@@ -7,7 +7,7 @@ const ClientModel = new Collection({
   name: 'clients',
   cloud: 'clients',
   storageKey: AppConfig.storagePrefix + 'clients',
-  seed: SeedData.clients,
+  seed: DEMO_DATA ? SeedData.clients : [], // datos de ejemplo solo con emuladores
   ignoreEmptySnapshot: true,
   sort: Collection.newestFirst
 });

@@ -8,7 +8,7 @@ const AppointmentModel = new Collection({
   name: 'appointments',
   cloud: 'appointments',
   storageKey: AppConfig.storagePrefix + 'appointments',
-  seed: SeedData.appointments,
+  seed: DEMO_DATA ? SeedData.appointments : [], // datos de ejemplo solo con emuladores
   seedWhenEmpty: false,
   sort: (a, b) => {
     const d = String(a.date || '9999').localeCompare(String(b.date || '9999'));
