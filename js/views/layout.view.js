@@ -1,8 +1,32 @@
 /**
  * VISTA · ESTRUCTURA GENERAL
- * Menú lateral (ruta activa y contadores), título de la sección e indicador de nube.
+ * Menú lateral según el rol (ruta activa y contadores), título de la sección,
+ * perfil del usuario e indicador de nube.
  */
 const LayoutView = {
+  // Construye el menú con las rutas que el rol puede abrir
+  renderNav() {
+    const nav = document.getElementById('mainNav');
+    if (!nav) return;
+    nav.innerHTML = AppConfig.navSections.map(section => {
+      const routes = section.routes.filter(r => Session.can(r));
+      if (!routes.length) return '';
+      return `<div class="nav__section">${esc(section.title)}</div>` + routes.map(r => {
+        const cfg = AppConfig.routes[r];
+        const countId = AppConfig.navCounts[r];
+        return `<a href="#${r}" class="nav__item" data-route="${r}" title="${esc(cfg.title)}">
+          ${UI.icon(cfg.icon)}<span class="nav__label">${esc(cfg.title)}</span>
+          ${countId ? `<span class="nav__count" id="${countId}" hidden>0</span>` : ''}
+        </a>`;
+      }).join('');
+    }).join('');
+    const home = document.querySelector('.sidebar__home');
+    if (home) { home.dataset.route = Session.home(); home.href = '#' + Session.home(); }
+    const newProspect = document.getElementById('topbarNewProspect');
+    if (newProspect) newProspect.hidden = !Session.can('prospects');
+    UI.refreshIcons();
+  },
+
   setActiveRoute(route) {
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('is-active', v.id === `view-${route}`));
     document.querySelectorAll('.nav__item').forEach(a => a.classList.toggle('is-active', a.dataset.route === route));
@@ -11,27 +35,32 @@ const LayoutView = {
     document.title = `${cfg ? cfg.title + ' · ' : ''}Ambisoluciones CRM`;
   },
 
-  renderCounts() {
-    UI.setText('navCountProspects', ProspectModel.count());
-    UI.setText('navCountClients', ClientModel.count());
-    UI.setText('navCountFinished', FinishedClientModel.count());
-    UI.setText('navCountCatalog', ServiceModel.count());
+  setCount(id, value, { alert = false, title = '', hideZero = false } = {}) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = value;
+    el.hidden = hideZero && !value;
+    el.classList.toggle('nav__count--alert', alert);
+    if (title) el.title = title;
+  },
 
-    const agenda = document.getElementById('navCountAgenda');
-    if (agenda) {
+  renderCounts() {
+    if (!Session.current()) return;
+    if (Session.can('prospects')) this.setCount('navCountProspects', ProspectModel.count());
+    if (Session.can('clients')) this.setCount('navCountClients', ClientModel.count());
+    if (Session.can('finished-clients')) this.setCount('navCountFinished', FinishedClientModel.count());
+    if (Session.can('calendar')) {
       const overdue = AppointmentModel.overdue().length;
       const today = AppointmentModel.today().length;
-      agenda.textContent = AppointmentModel.count();
-      agenda.classList.toggle('nav__count--alert', overdue > 0 || today > 0);
-      agenda.title = `${today} hoy · ${overdue} vencida(s)`;
+      this.setCount('navCountAgenda', AppointmentModel.count(), { alert: overdue > 0 || today > 0, title: `${today} hoy · ${overdue} vencida(s)` });
     }
-
-    const trash = document.getElementById('navCountTrash');
-    if (trash) {
-      const n = TrashModel.count();
-      trash.textContent = n;
-      trash.hidden = n === 0;
+    if (Session.can('work-orders')) this.setCount('navCountWorkOrders', WorkOrderModel.open().length, { hideZero: true });
+    if (Session.can('my-day')) {
+      const today = WorkOrderModel.filter(w => w.date === Utils.todayISO() && w.status !== 'cancelada' && w.status !== 'completada').length;
+      this.setCount('navCountMyDay', today, { alert: today > 0, hideZero: true });
+      this.setCount('navCountMyOrders', WorkOrderModel.open().length, { hideZero: true });
     }
+    if (Session.can('trash')) this.setCount('navCountTrash', TrashModel.count(), { hideZero: true });
   },
 
   renderSync({ state, text }) {
@@ -49,8 +78,12 @@ const LayoutView = {
   },
 
   renderProfile() {
-    UI.setText('profileName', AppConfig.user.name);
-    UI.setText('profileRole', AppConfig.user.role);
-    UI.setText('profileInitials', AppConfig.user.initials);
+    const u = Session.current();
+    if (!u) return;
+    UI.setText('profileName', u.name || u.email);
+    UI.setText('profileRole', Session.roleLabel());
+    UI.setText('profileInitials', Utils.initials(u.name || u.email));
+    const avatar = document.getElementById('profileInitials');
+    if (avatar && u.role === 'tecnico' && u.color) avatar.style.background = u.color;
   }
 };

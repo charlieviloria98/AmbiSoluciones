@@ -61,6 +61,47 @@ const UI = (() => {
     if (!anyOverlayOpen()) document.body.style.overflow = '';
   }
 
+  /**
+   * Crea (o reemplaza) un modal generado por código y lo abre.
+   * Usa la misma estructura y estilos que los modales de index.html.
+   * @param {object} o
+   * @param {string} o.id        id del modal
+   * @param {string} o.title     título
+   * @param {string} [o.subtitle]
+   * @param {string} [o.icon]    icono Lucide
+   * @param {string} [o.tone]    blue | amber | purple | red (vacío = verde de marca)
+   * @param {string} [o.size]    sm | lg | xl (vacío = mediano)
+   * @param {string} o.body      HTML del cuerpo
+   * @param {string} [o.foot]    HTML del pie (botones)
+   * @param {boolean} [o.dismissable] cerrar al hacer clic en el fondo (por defecto true)
+   * @returns {HTMLElement} el elemento .modal
+   */
+  function mountModal({ id, title, subtitle = '', icon: iconName = 'file-text', tone = '', size = '', body = '', foot = '', dismissable = true }) {
+    let m = document.getElementById(id);
+    if (m) m.remove();
+    m = document.createElement('div');
+    m.className = 'modal';
+    m.id = id;
+    m.innerHTML = `
+      <div class="modal__dialog ${size ? 'modal__dialog--' + size : ''}" role="dialog" aria-labelledby="${id}Title">
+        <div class="modal__head">
+          <div class="modal__icon ${tone ? 'modal__icon--' + tone : ''}">${icon(iconName)}</div>
+          <div class="modal__titles">
+            <h3 class="modal__title" id="${id}Title">${esc(title)}</h3>
+            ${subtitle ? `<p class="modal__subtitle">${esc(subtitle)}</p>` : ''}
+          </div>
+          <button class="icon-btn modal__close" data-close-modal aria-label="Cerrar">${icon('x')}</button>
+        </div>
+        <div class="modal__body">${body}</div>
+        ${foot ? `<div class="modal__foot">${foot}</div>` : ''}
+      </div>`;
+    m.addEventListener('mousedown', e => { if (dismissable && e.target === m) closeModal(id); });
+    m.addEventListener('click', e => { if (e.target.closest('[data-close-modal]')) closeModal(id); });
+    document.body.appendChild(m);
+    openModal(id);
+    return m;
+  }
+
   function isModalOpen(id) {
     const m = document.getElementById(id);
     return !!(m && m.classList.contains('is-open'));
@@ -206,7 +247,7 @@ const UI = (() => {
 
   return {
     refreshIcons, icon, toast,
-    openModal, closeModal, isModalOpen, topOpenModal, anyOverlayOpen,
+    openModal, closeModal, mountModal, isModalOpen, topOpenModal, anyOverlayOpen,
     openDrawer, closeDrawer, isDrawerOpen,
     confirm, resolveConfirm,
     avatar, badge, statusBadge, clientStatusBadge, emptyState, serviceTags, contactLinks,

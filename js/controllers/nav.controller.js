@@ -10,13 +10,18 @@ const Nav = (() => {
     renderers[route] = renderFn;
   }
 
+  // Solo se permiten las rutas del rol en sesión; cualquier otra lleva al inicio del rol
+  function allowed(route) {
+    return !!AppConfig.routes[route] && Session.can(route);
+  }
+
   function routeFromHash() {
     const r = window.location.hash.replace('#', '');
-    return AppConfig.routes[r] ? r : AppConfig.defaultRoute;
+    return allowed(r) ? r : Session.home();
   }
 
   function go(route) {
-    if (!AppConfig.routes[route]) route = AppConfig.defaultRoute;
+    if (!allowed(route)) route = Session.home();
     if (window.location.hash !== '#' + route) {
       history.replaceState(null, '', '#' + route);
     }
@@ -47,6 +52,7 @@ const Nav = (() => {
   }
 
   function init() {
+    LayoutView.renderNav();
     document.querySelectorAll('[data-route]').forEach(a => {
       a.addEventListener('click', e => {
         e.preventDefault();
@@ -68,5 +74,5 @@ const Nav = (() => {
     show(routeFromHash());
   }
 
-  return { init, go, register, renderCurrent, currentRoute };
+  return { init, go, register, renderCurrent, currentRoute, allowed };
 })();

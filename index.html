@@ -11,12 +11,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=2.0.0">
-  <link rel="stylesheet" href="css/components.css?v=2.0.0">
-  <link rel="stylesheet" href="css/modules.css?v=2.0.0">
+  <link rel="stylesheet" href="css/base.css?v=3.0.0">
+  <link rel="stylesheet" href="css/components.css?v=3.0.0">
+  <link rel="stylesheet" href="css/modules.css?v=3.0.0">
+  <link rel="stylesheet" href="css/roles.css?v=3.0.0">
 </head>
 
-<body>
+<body class="is-auth">
+  <!-- ================================================================
+       ACCESO (inicio de sesión con Firebase Authentication)
+       ================================================================ -->
+  <div class="auth" id="authScreen">
+    <div class="auth__card">
+      <div class="auth__brand">
+        <img src="img/logo.png" alt="Ambisoluciones S.A.S." class="auth__logo">
+      </div>
+      <div id="authBody">
+        <div class="auth__loading"><div class="spinner"></div><span>Validando acceso…</span></div>
+      </div>
+    </div>
+    <p class="auth__foot">Ambisoluciones S.A.S. · CRM comercial y operativo</p>
+  </div>
+
   <div class="app" id="app">
 
     <!-- ================================================================
@@ -33,48 +49,16 @@
         </button>
       </div>
 
-      <nav class="nav" id="mainNav">
-        <div class="nav__section">General</div>
-        <a href="#dashboard" class="nav__item" data-route="dashboard">
-          <i data-lucide="layout-dashboard"></i><span class="nav__label">Dashboard</span>
-        </a>
-
-        <div class="nav__section">Comercial</div>
-        <a href="#prospects" class="nav__item" data-route="prospects">
-          <i data-lucide="target"></i><span class="nav__label">Prospectos</span>
-          <span class="nav__count" id="navCountProspects">0</span>
-        </a>
-        <a href="#clients" class="nav__item" data-route="clients">
-          <i data-lucide="building-2"></i><span class="nav__label">Clientes activos</span>
-          <span class="nav__count" id="navCountClients">0</span>
-        </a>
-        <a href="#finished-clients" class="nav__item" data-route="finished-clients">
-          <i data-lucide="archive"></i><span class="nav__label">Finalizados</span>
-          <span class="nav__count" id="navCountFinished">0</span>
-        </a>
-        <a href="#calendar" class="nav__item" data-route="calendar">
-          <i data-lucide="calendar-days"></i><span class="nav__label">Agenda</span>
-          <span class="nav__count" id="navCountAgenda">0</span>
-        </a>
-
-        <div class="nav__section">Operación</div>
-        <a href="#catalog" class="nav__item" data-route="catalog">
-          <i data-lucide="package"></i><span class="nav__label">Catálogo de servicios</span>
-          <span class="nav__count" id="navCountCatalog">0</span>
-        </a>
-        <a href="#trash" class="nav__item" data-route="trash">
-          <i data-lucide="trash-2"></i><span class="nav__label">Papelera</span>
-          <span class="nav__count" id="navCountTrash" hidden>0</span>
-        </a>
-      </nav>
+      <nav class="nav" id="mainNav" aria-label="Módulos"></nav>
 
       <div class="sidebar__footer">
         <div class="profile">
-          <span class="profile__avatar" id="profileInitials">CD</span>
+          <span class="profile__avatar" id="profileInitials">··</span>
           <div class="profile__meta">
-            <span class="profile__name" id="profileName">Charlie Daniel</span>
-            <span class="profile__role" id="profileRole">Director Comercial</span>
+            <span class="profile__name" id="profileName"></span>
+            <span class="profile__role" id="profileRole"></span>
           </div>
+          <button class="icon-btn icon-btn--sm profile__logout" onclick="AuthView.confirmSignOut()" data-tip="Cerrar sesión" aria-label="Cerrar sesión"><i data-lucide="log-out"></i></button>
         </div>
       </div>
     </aside>
@@ -114,17 +98,18 @@
               <div class="dropdown__head">
                 <span class="dropdown__title">Recordatorios</span>
                 <span class="badge badge--gray" id="notificationsBadge">Sin alertas</span>
+                <button class="btn btn--sm btn--ghost dropdown__clear" id="notificationsClear" onclick="Notifications.dismissAll()" hidden>Marcar todas como leídas</button>
               </div>
               <div class="dropdown__list" id="notificationsList"></div>
               <div class="dropdown__foot">
-                <button class="btn btn--sm btn--ghost btn--block" onclick="Notifications.close(); Nav.go('calendar')">
-                  <i data-lucide="calendar-days"></i><span>Ver agenda completa</span>
+                <button class="btn btn--sm btn--ghost btn--block" onclick="Notifications.openCalendar()">
+                  <i data-lucide="calendar-range"></i><span>Ver calendario</span>
                 </button>
               </div>
             </div>
           </div>
 
-          <button class="btn btn--primary btn--sm" onclick="Prospects.openCreate()">
+          <button class="btn btn--primary btn--sm" id="topbarNewProspect" onclick="Prospects.openCreate()" hidden>
             <i data-lucide="plus"></i><span>Nuevo prospecto</span>
           </button>
         </div>
@@ -250,20 +235,30 @@
           <div id="agendaContainer"></div>
         </section>
 
-        <!-- ============================ CATÁLOGO ============================ -->
-        <section class="view" id="view-catalog" aria-label="Catálogo de servicios">
-          <div class="page-head">
-            <div>
-              <div class="page-head__eyebrow"><i data-lucide="package"></i>Portafolio</div>
-              <h1 class="page-head__title">Catálogo de servicios</h1>
-              <p class="page-head__desc">Servicios, precios de referencia y especificaciones técnicas que se usan en cotizaciones y órdenes de trabajo.</p>
-            </div>
-            <div class="page-head__actions">
-              <button class="btn btn--primary" onclick="Catalog.openCreate()"><i data-lucide="plus"></i><span>Nuevo servicio</span></button>
-            </div>
-          </div>
-          <div id="catalogContainer"></div>
-        </section>
+        <!-- ============================ CALENDARIO ============================ -->
+        <section class="view" id="view-schedule" aria-label="Calendario"><div id="root-schedule"></div></section>
+
+        <!-- ======================= ÓRDENES DE SERVICIO ======================= -->
+        <section class="view" id="view-work-orders" aria-label="Órdenes de servicio"><div id="root-work-orders"></div></section>
+
+        <!-- ============================ TÉCNICO ============================ -->
+        <section class="view" id="view-my-day" aria-label="Trabajos del día"><div id="root-my-day"></div></section>
+        <section class="view" id="view-my-calendar" aria-label="Mi calendario"><div id="root-my-calendar"></div></section>
+        <section class="view" id="view-my-orders" aria-label="Mis asignaciones"><div id="root-my-orders"></div></section>
+
+        <!-- ============================ CONTABILIDAD ============================ -->
+        <section class="view" id="view-accounting" aria-label="Resumen financiero"><div id="root-accounting"></div></section>
+        <section class="view" id="view-billing" aria-label="Facturación"><div id="root-billing"></div></section>
+        <section class="view" id="view-tech-payments" aria-label="Pagos a técnicos"><div id="root-tech-payments"></div></section>
+        <section class="view" id="view-ledger" aria-label="Libros y registros"><div id="root-ledger"></div></section>
+        <section class="view" id="view-statements" aria-label="Estados financieros"><div id="root-statements"></div></section>
+        <section class="view" id="view-taxes" aria-label="Impuestos"><div id="root-taxes"></div></section>
+        <section class="view" id="view-payroll" aria-label="Nómina y tesorería"><div id="root-payroll"></div></section>
+        <section class="view" id="view-accounting-settings" aria-label="Sistema contable"><div id="root-accounting-settings"></div></section>
+
+        <!-- ============================ ADMINISTRACIÓN ============================ -->
+        <section class="view" id="view-users" aria-label="Usuarios y roles"><div id="root-users"></div></section>
+        <section class="view" id="view-checklists" aria-label="Listas de chequeo"><div id="root-checklists"></div></section>
 
         <!-- ============================ PAPELERA ============================ -->
         <section class="view" id="view-trash" aria-label="Papelera">
@@ -373,73 +368,6 @@
   </div>
 
   <!-- ================================================================
-       MODAL: SERVICIO DEL CATÁLOGO
-       ================================================================ -->
-  <div class="modal" id="serviceModal" onclick="if(event.target===this) UI.closeModal(this.id)">
-    <div class="modal__dialog modal__dialog--lg" role="dialog" aria-labelledby="serviceModalTitle">
-      <div class="modal__head">
-        <div class="modal__icon"><i data-lucide="package"></i></div>
-        <div class="modal__titles">
-          <h3 class="modal__title" id="serviceModalTitle">Nuevo servicio</h3>
-          <p class="modal__subtitle" id="serviceModalSubtitle">Nombre, precio de referencia y especificaciones técnicas.</p>
-        </div>
-        <button class="icon-btn modal__close" onclick="UI.closeModal('serviceModal')" aria-label="Cerrar"><i data-lucide="x"></i></button>
-      </div>
-      <form id="serviceForm" onsubmit="Catalog.submit(event)" autocomplete="off">
-        <input type="hidden" id="serviceEditId">
-        <div class="modal__body">
-          <div class="form-grid">
-            <div class="field span-2">
-              <label for="serviceName">Nombre del servicio <span class="req">*</span></label>
-              <input type="text" id="serviceName" placeholder="Ej: Manejo y Control Integral de Plagas" required>
-            </div>
-            <div class="field">
-              <label for="servicePrice">Precio de referencia <span class="req">*</span></label>
-              <input type="text" id="servicePrice" placeholder="$ 0" inputmode="numeric" oninput="Forms.moneyInput(this)" required>
-            </div>
-            <div class="field">
-              <label for="serviceCategory">Categoría <span class="req">*</span></label>
-              <input type="text" id="serviceCategory" placeholder="Ej: Desinfección y fumigación" required>
-            </div>
-            <div class="field">
-              <label for="serviceTheme">Color</label>
-              <select id="serviceTheme"></select>
-            </div>
-            <div class="field">
-              <label for="serviceIcon">Icono</label>
-              <select id="serviceIcon"></select>
-            </div>
-            <div class="field span-2">
-              <label for="serviceIncludes">¿Qué incluye? <span class="req">*</span></label>
-              <textarea id="serviceIncludes" rows="3" placeholder="Procedimiento, alcance, certificados que se entregan…" required></textarea>
-            </div>
-            <div class="field">
-              <label for="serviceDurability">Garantía / durabilidad</label>
-              <input type="text" id="serviceDurability" placeholder="Ej: 3 meses de garantía">
-            </div>
-            <div class="field">
-              <label for="serviceMaterials">Materiales e insumos</label>
-              <input type="text" id="serviceMaterials" placeholder="Ej: Piretroides ecológicos">
-            </div>
-            <div class="field">
-              <label for="serviceStaff">Personal asignado</label>
-              <input type="text" id="serviceStaff" placeholder="Ej: 2 técnicos certificados">
-            </div>
-            <div class="field">
-              <label for="serviceSchedule">Horario / duración</label>
-              <input type="text" id="serviceSchedule" placeholder="Ej: Nocturno, 4 horas">
-            </div>
-          </div>
-        </div>
-        <div class="modal__foot">
-          <button type="button" class="btn" onclick="UI.closeModal('serviceModal')">Cancelar</button>
-          <button type="submit" class="btn btn--primary"><i data-lucide="check"></i><span id="serviceSubmitText">Guardar servicio</span></button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ================================================================
        MODAL: AGENDAR CITA
        ================================================================ -->
   <div class="modal" id="appointmentModal" onclick="if(event.target===this) UI.closeModal(this.id)">
@@ -468,12 +396,21 @@
             </div>
             <div class="field">
               <label for="aptDate">Fecha <span class="req">*</span></label>
-              <input type="date" id="aptDate" required>
+              <input type="date" id="aptDate" required onchange="Agenda.checkSlot()">
             </div>
             <div class="field">
               <label for="aptTime">Hora <span class="req">*</span></label>
-              <input type="time" id="aptTime" value="09:00" required>
+              <input type="time" id="aptTime" value="09:00" required onchange="Agenda.checkSlot()">
             </div>
+            <div class="field">
+              <label for="aptTechnician">Técnico asignado</label>
+              <select id="aptTechnician" onchange="Agenda.checkSlot()"></select>
+            </div>
+            <div class="field">
+              <label for="aptDuration">Duración</label>
+              <select id="aptDuration" onchange="Agenda.checkSlot()"></select>
+            </div>
+            <div class="field span-2" id="aptSlotCheck" hidden></div>
             <div class="field span-2">
               <div class="chips">
                 <button type="button" class="chip" onclick="Forms.quickDate('aptDate', 0)">Hoy</button>
@@ -728,58 +665,75 @@
   <script src="js/assets/membreteData.js?v=20261207_3"></script>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
-  <script src="js/config/app.config.js?v=2.0.0"></script>
-  <script src="js/config/firebase.config.js?v=2.0.0"></script>
+  <script src="js/config/app.config.js?v=3.0.0"></script>
+  <script src="js/config/firebase.config.js?v=3.0.0"></script>
 
-  <script src="js/core/utils.js?v=2.0.0"></script>
-  <script src="js/core/event-bus.js?v=2.0.0"></script>
-  <script src="js/core/cloud-sync.js?v=2.0.0"></script>
-  <script src="js/core/collection.js?v=2.0.0"></script>
+  <script src="js/core/utils.js?v=3.0.0"></script>
+  <script src="js/core/event-bus.js?v=3.0.0"></script>
+  <script src="js/core/cloud-sync.js?v=3.0.0"></script>
+  <script src="js/core/collection.js?v=3.0.0"></script>
+  <script src="js/core/session.js?v=3.0.0"></script>
+  <script src="js/core/availability.js?v=3.0.0"></script>
 
-  <script src="js/data/seed-data.js?v=2.0.0"></script>
+  <script src="js/data/seed-data.js?v=3.0.0"></script>
 
-  <script src="js/models/status.model.js?v=2.0.0"></script>
-  <script src="js/models/prospect.model.js?v=2.0.0"></script>
-  <script src="js/models/client.model.js?v=2.0.0"></script>
-  <script src="js/models/finished-client.model.js?v=2.0.0"></script>
-  <script src="js/models/appointment.model.js?v=2.0.0"></script>
-  <script src="js/models/service.model.js?v=2.0.0"></script>
-  <script src="js/models/trash.model.js?v=2.0.0"></script>
+  <script src="js/models/status.model.js?v=3.0.0"></script>
+  <script src="js/models/prospect.model.js?v=3.0.0"></script>
+  <script src="js/models/client.model.js?v=3.0.0"></script>
+  <script src="js/models/finished-client.model.js?v=3.0.0"></script>
+  <script src="js/models/appointment.model.js?v=3.0.0"></script>
+  <script src="js/models/service.model.js?v=3.0.0"></script>
+  <script src="js/models/trash.model.js?v=3.0.0"></script>
+  <script src="js/models/user.model.js?v=3.0.0"></script>
+  <script src="js/models/work-order.model.js?v=3.0.0"></script>
+  <script src="js/models/settings.model.js?v=3.0.0"></script>
 
-  <script src="js/services/crm.service.js?v=2.0.0"></script>
-  <script src="js/services/pdf-engine.js?v=2.0.0"></script>
-  <script src="js/services/documents.js?v=2.0.0"></script>
+  <script src="js/services/crm.service.js?v=3.0.0"></script>
+  <script src="js/services/pdf-engine.js?v=3.0.0"></script>
+  <script src="js/services/documents.js?v=3.0.0"></script>
+  <script src="js/services/assignment.service.js?v=3.0.0"></script>
+  <script src="js/services/service-report.js?v=3.0.0"></script>
 
-  <script src="js/views/ui.js?v=2.0.0"></script>
-  <script src="js/views/layout.view.js?v=2.0.0"></script>
-  <script src="js/views/dashboard.view.js?v=2.0.0"></script>
-  <script src="js/views/prospects.view.js?v=2.0.0"></script>
-  <script src="js/views/clients.view.js?v=2.0.0"></script>
-  <script src="js/views/finished.view.js?v=2.0.0"></script>
-  <script src="js/views/agenda.view.js?v=2.0.0"></script>
-  <script src="js/views/catalog.view.js?v=2.0.0"></script>
-  <script src="js/views/trash.view.js?v=2.0.0"></script>
-  <script src="js/views/drawer.view.js?v=2.0.0"></script>
+  <script src="js/views/ui.js?v=3.0.0"></script>
+  <script src="js/views/layout.view.js?v=3.0.0"></script>
+  <script src="js/views/dashboard.view.js?v=3.0.0"></script>
+  <script src="js/views/prospects.view.js?v=3.0.0"></script>
+  <script src="js/views/clients.view.js?v=3.0.0"></script>
+  <script src="js/views/finished.view.js?v=3.0.0"></script>
+  <script src="js/views/agenda.view.js?v=3.0.0"></script>
+  <script src="js/views/auth.view.js?v=3.0.0"></script>
+  <script src="js/views/calendar.view.js?v=3.0.0"></script>
+  <script src="js/views/work-orders.view.js?v=3.0.0"></script>
+  <script src="js/views/technician.view.js?v=3.0.0"></script>
+  <script src="js/views/admin.view.js?v=3.0.0"></script>
+  <script src="js/views/trash.view.js?v=3.0.0"></script>
+  <script src="js/views/drawer.view.js?v=3.0.0"></script>
 
-  <script src="js/controllers/forms.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/nav.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/drawer.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/dashboard.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/prospects.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/clients.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/finished.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/agenda.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/catalog.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/statuses.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/trash.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/quote-editor.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/quote-pdf.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/search.controller.js?v=2.0.0"></script>
-  <script src="js/controllers/notifications.controller.js?v=2.0.0"></script>
+  <script src="js/controllers/forms.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/nav.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/drawer.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/dashboard.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/prospects.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/clients.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/finished.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/agenda.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/signature-pad.js?v=3.0.0"></script>
+  <script src="js/controllers/calendar.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/assignment.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/work-orders.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/technician.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/admin.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/statuses.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/trash.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/quote-editor.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/quote-pdf.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/search.controller.js?v=3.0.0"></script>
+  <script src="js/controllers/notifications.controller.js?v=3.0.0"></script>
 
-  <script src="js/app.js?v=2.0.0"></script>
+  <script src="js/app.js?v=3.0.0"></script>
 </body>
 
 </html>

@@ -6,6 +6,7 @@
  */
 const CloudSync = (() => {
   let db = null;
+  let auth = null;
   let ready = false;
   let pending = 0;
   let lastState = { state: 'offline', text: 'Modo local' };
@@ -16,6 +17,7 @@ const CloudSync = (() => {
   }
 
   function init() {
+    if (ready) return true;
     if (typeof firebase === 'undefined') {
       setStatus('offline', 'Modo local');
       return false;
@@ -23,6 +25,13 @@ const CloudSync = (() => {
     try {
       if (!firebase.apps.length) firebase.initializeApp(FirebaseConfig);
       db = firebase.firestore();
+      auth = firebase.auth();
+      // Pruebas locales contra los emuladores de Firebase: http://localhost:3000/?emulador
+      if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emulador(=|&|$)/.test(location.search)) {
+        db.useEmulator('127.0.0.1', 8080);
+        auth.useEmulator('http://127.0.0.1:9099');
+        console.info('Firebase: usando emuladores locales.');
+      }
       db.enablePersistence({ synchronizeTabs: true }).catch(err => {
         if (err.code === 'failed-precondition') console.warn('Firestore: varias pestañas abiertas, persistencia limitada.');
         else if (err.code === 'unimplemented') console.warn('Firestore: el navegador no soporta persistencia offline.');
@@ -80,10 +89,13 @@ const CloudSync = (() => {
     }
   }
 
-  // Escucha una colección en tiempo real; onData recibe el arreglo de documentos
-  function listen(collection, onData, { ignoreEmpty = false } = {}) {
+  // Escucha una colección en tiempo real; onData recibe el arreglo de documentos.
+  // where = [campo, operador, valor] limita la escucha (necesario cuando las reglas solo permiten una parte).
+  function listen(collection, onData, { ignoreEmpty = false, where = null } = {}) {
     if (!isReady()) return () => {};
-    return db.collection(collection).onSnapshot(snapshot => {
+    let ref = db.collection(collection);
+    if (where) ref = ref.where(where[0], where[1], where[2]);
+    return ref.onSnapshot(snapshot => {
       if (ignoreEmpty && snapshot.empty) return;
       const docs = [];
       snapshot.forEach(doc => docs.push(doc.data()));
@@ -101,5 +113,36 @@ const CloudSync = (() => {
     return lastState;
   }
 
-  return { init, isReady, save, remove, seedIfEmpty, listen, status };
+  // ---------------- Acceso directo (documentos sueltos y consultas puntuales) ----------------
+  async function getDoc(collection, id) {
+    if (!isReady()) return null;
+    const snap = await db.collection(collection).doc(String(id)).get();
+    return snap.exists ? snap.data() : null;
+  }
+
+  // where: [campo, op, valor] o lista de condiciones [[campo, op, valor], …]
+  async function query(collection, where) {
+    if (!isReady()) return [];
+    let ref = db.collection(collection);
+    const conditions = !where ? [] : Array.isArray(where[0]) ? where : [where];
+    conditions.forEach(c => { ref = ref.where(c[0], c[1], c[2]); });
+    const snap = await ref.get();
+    const docs = [];
+    snap.forEach(d => docs.push(d.data()));
+    return docs;
+  }
+
+  // Escucha un único documento (configuraciones compartidas)
+  function listenDoc(collection, id, onData) {
+    if (!isReady()) return () => {};
+    return db.collection(collection).doc(String(id)).onSnapshot(
+      snap => onData(snap.exists ? snap.data() : null),
+      err => console.warn(`Escucha de ${collection}/${id}:`, err)
+    );
+  }
+
+  function firestore() { return db; }
+  function authInstance() { return auth; }
+
+  return { init, isReady, save, remove, seedIfEmpty, listen, status, getDoc, query, listenDoc, firestore, auth: authInstance };
 })();

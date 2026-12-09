@@ -62,6 +62,7 @@ const CrmService = (() => {
     };
     FinishedClientModel.add(finished);
     ClientModel.remove(clientId);
+    cancelOpenWorkOrders(w => w.entityType === 'client' && w.entityId === clientId, 'Servicio finalizado');
     AppointmentModel.removeWhere(a => a.entityType === 'client' && a.entityId === clientId);
     return finished;
   }
@@ -115,7 +116,10 @@ const CrmService = (() => {
     if (!model) return null;
     const removed = model.remove(id);
     const entityType = type === 'finished-client' ? null : type;
-    if (entityType) AppointmentModel.removeWhere(a => a.entityType === entityType && a.entityId === id);
+    if (entityType) {
+      cancelOpenWorkOrders(w => w.entityType === entityType && w.entityId === id, 'Registro eliminado');
+      AppointmentModel.removeWhere(a => a.entityType === entityType && a.entityId === id);
+    }
     return removed;
   }
 
@@ -136,6 +140,16 @@ const CrmService = (() => {
     AppointmentModel.filter(a => a.entityType === fromType && a.entityId === fromId).forEach(a => {
       AppointmentModel.update(a.id, { entityType: toType, entityId: toId });
     });
+    WorkOrderModel.filter(w => w.entityType === fromType && w.entityId === fromId).forEach(w => {
+      WorkOrderModel.update(w.id, { entityType: toType, entityId: toId });
+    });
+  }
+
+  // Cancela las órdenes de servicio abiertas que cumplan la condición (no toca las completadas)
+  function cancelOpenWorkOrders(predicate, reason) {
+    WorkOrderModel.filter(w => predicate(w) && (w.status === 'asignada' || w.status === 'en_progreso')).forEach(w => {
+      WorkOrderModel.update(w.id, { status: 'cancelada', cancelReason: reason || 'Cancelada', cancelledAt: Utils.nowISO() });
+    });
   }
 
   /**
@@ -143,7 +157,9 @@ const CrmService = (() => {
    * global y en el histórico de la entidad.
    * @param {'prospect'|'client'} entityType
    * @param {string} entityId
-   * @param {{date:string, time:string, meetingType:string, objective?:string}} data
+   * @param {{date:string, time:string, meetingType:string, objective?:string,
+   *          technicianId?:string, durationMin?:number}} data
+   *   technicianId/durationMin: el espacio queda ocupado en el calendario del técnico.
    */
   function scheduleAppointment(entityType, entityId, data) {
     const model = modelFor(entityType);
@@ -155,8 +171,14 @@ const CrmService = (() => {
     const meetingType = data.meetingType || 'Cita programada';
     const objective = (data.objective || '').trim();
 
+    const durationMin = Number(data.durationMin) || Availability.DEFAULT_DURATION;
+    const startMin = Availability.toMinutes(time);
+    const end = startMin === null ? '' : Availability.fromMinutes(Math.min(startMin + durationMin, 24 * 60 - 1));
+    const technicianId = data.technicianId || '';
+    const technicianName = technicianId ? UserModel.nameOf(technicianId) : '';
+
     const history = Array.isArray(entity.appointmentsHistory) ? entity.appointmentsHistory : [];
-    history.unshift({ id, date: data.date, time, meetingType, objective, attended: false, createdAt: Utils.nowISO() });
+    history.unshift({ id, date: data.date, time, meetingType, objective, technicianName, attended: false, createdAt: Utils.nowISO() });
     entity.appointmentsHistory = history;
 
     const summary = `${meetingType} · ${Utils.formatDateLong(data.date)}, ${time}`;
@@ -176,7 +198,11 @@ const CrmService = (() => {
       meetingType,
       objective: objective || `${meetingType} con ${entity.company}`,
       service: Utils.servicesOf(entity).join(' • ') || entity.service || '',
-      address: entity.address || ''
+      address: entity.address || '',
+      technicianId,
+      technicianName,
+      durationMin,
+      end
     });
   }
 
@@ -223,6 +249,7 @@ const CrmService = (() => {
   }
 
   function deleteAppointment(aptId, entityType, entityId) {
+    cancelOpenWorkOrders(w => w.appointmentId === aptId, 'Cita eliminada de la agenda');
     const model = modelFor(entityType);
     const entity = model && model.get(entityId);
     if (entity && Array.isArray(entity.appointmentsHistory)) {
@@ -284,7 +311,7 @@ const CrmService = (() => {
     modelFor, findEntity,
     convertProspectToClient, finishClient, reactivateAsProspect,
     sendToTrash, deletePermanently, restoreFromTrash,
-    scheduleAppointment, appointmentHistory, markAttended, deleteAppointment,
+    scheduleAppointment, appointmentHistory, markAttended, deleteAppointment, cancelOpenWorkOrders,
     deleteStatus, stats, serviceDemand
   };
 })();

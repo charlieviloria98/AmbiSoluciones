@@ -17,11 +17,11 @@ const DashboardView = (() => {
       <div class="hero">
         <div>
           <div class="hero__date">${esc(Utils.formatTodayLong())}</div>
-          <h1 class="hero__title">${esc(Utils.greeting())}, ${esc(AppConfig.user.name.split(' ')[0])}</h1>
+          <h1 class="hero__title">${esc(Utils.greeting())}, ${esc(String((Session.current() || {}).name || '').split(' ')[0])}</h1>
           <p class="hero__text">${agendaText}${overdueText}. Tu pipeline suma <strong>${esc(Utils.formatMoney(stats.pipelineValue))}</strong> en ${stats.prospects} oportunidades abiertas.</p>
         </div>
         <div class="hero__actions">
-          <button class="btn" onclick="Nav.go('calendar')">${UI.icon('calendar-days')}<span>Ver agenda</span></button>
+          <button class="btn" onclick="Nav.go('schedule')">${UI.icon('calendar-range')}<span>Ver calendario</span></button>
           <button class="btn btn--white" onclick="Prospects.openCreate()">${UI.icon('user-plus')}<span>Nuevo prospecto</span></button>
         </div>
       </div>`;
@@ -117,9 +117,9 @@ const DashboardView = (() => {
         <div class="card__head">
           <div>
             <h3 class="card__title">${UI.icon('bar-chart-3')}Demanda de servicios</h3>
-            <p class="card__desc">Prospectos y clientes interesados en cada servicio del catálogo</p>
+            <p class="card__desc">Prospectos y clientes interesados en cada servicio</p>
           </div>
-          <a class="card__link" href="#catalog">Catálogo ${UI.icon('arrow-right')}</a>
+          <a class="card__link" href="#prospects">Prospectos ${UI.icon('arrow-right')}</a>
         </div>
         <div class="card__body"><div class="chart-box"><canvas id="chartServicesDemand" aria-label="Demanda de servicios"></canvas></div></div>
       </div>`;
@@ -201,7 +201,7 @@ const DashboardView = (() => {
     if (demandChart) { demandChart.destroy(); demandChart = null; }
     const data = CrmService.serviceDemand();
     if (data.length === 0) {
-      canvas.parentElement.innerHTML = UI.emptyState({ icon: 'package', title: 'Sin servicios en el catálogo', compact: true });
+      canvas.parentElement.innerHTML = UI.emptyState({ icon: 'package', title: 'Sin servicios registrados', compact: true });
       UI.refreshIcons();
       return;
     }

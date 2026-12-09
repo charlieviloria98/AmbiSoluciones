@@ -29,28 +29,31 @@ const Search = (() => {
   function collect(q) {
     const out = [];
     const routes = Object.entries(AppConfig.routes)
-      .filter(([, r]) => !q || Utils.matches(q, r.title))
+      .filter(([id, r]) => Session.can(id) && (!q || Utils.matches(q, r.title)))
       .map(([id, r]) => ({ group: 'Ir a', icon: r.icon, title: r.title, sub: 'Módulo', run: () => Nav.go(id) }));
 
     const actions = [
-      { title: 'Nuevo prospecto', icon: 'user-plus', run: () => Prospects.openCreate() },
-      { title: 'Agendar cita', icon: 'calendar-plus', run: () => Agenda.openCreate() },
-      { title: 'Nuevo servicio del catálogo', icon: 'package-plus', run: () => { Nav.go('catalog'); Catalog.openCreate(); } },
-      { title: 'Configurar etapas del embudo', icon: 'settings-2', run: () => Statuses.open() }
-    ].filter(a => !q || Utils.matches(q, a.title)).map(a => ({ ...a, group: 'Acciones', sub: 'Acción rápida' }));
+      { title: 'Nuevo prospecto', icon: 'user-plus', route: 'prospects', run: () => Prospects.openCreate() },
+      { title: 'Agendar cita', icon: 'calendar-plus', route: 'calendar', run: () => Agenda.openCreate() },
+      { title: 'Configurar etapas del embudo', icon: 'settings-2', route: 'prospects', run: () => Statuses.open() },
+      { title: 'Crear usuario', icon: 'user-round-plus', route: 'users', run: () => { Nav.go('users'); Admin.openCreate(); } }
+    ].filter(a => Session.can(a.route) && (!q || Utils.matches(q, a.title))).map(a => ({ ...a, group: 'Acciones', sub: 'Acción rápida' }));
 
     if (q) {
       const ent = (list, type, label, extra) => list
         .filter(e => Utils.matches(q, e.company, e.contactPerson, e.phone, e.email, e.nit, Utils.servicesOf(e)))
         .slice(0, 6)
         .map(e => ({ group: label, avatar: e.company, title: e.company, sub: [e.contactPerson, extra(e)].filter(Boolean).join(' · '), run: () => Drawer.openEntity(type, e.id) }));
-      out.push(...ent(ProspectModel.all(), 'prospect', 'Prospectos', e => StatusModel.config(e.status).name));
-      out.push(...ent(ClientModel.all(), 'client', 'Clientes activos', e => ClientModel.statusConfig(e.operationalStatus).short || ''));
-      out.push(...ent(FinishedClientModel.all(), 'finished-client', 'Finalizados', () => 'Servicio finalizado'));
-      out.push(...ServiceModel.all()
-        .filter(s => Utils.matches(q, s.title, s.category, s.includes))
-        .slice(0, 4)
-        .map(s => ({ group: 'Servicios', icon: s.icon || 'package', title: s.title, sub: Utils.formatMoney(s.price), run: () => { Nav.go('catalog'); Catalog.openEdit(s.id); } })));
+      if (Session.can('prospects')) out.push(...ent(ProspectModel.all(), 'prospect', 'Prospectos', e => StatusModel.config(e.status).name));
+      if (Session.can('clients')) out.push(...ent(ClientModel.all(), 'client', 'Clientes activos', e => ClientModel.statusConfig(e.operationalStatus).short || ''));
+      if (Session.can('finished-clients')) out.push(...ent(FinishedClientModel.all(), 'finished-client', 'Finalizados', () => 'Servicio finalizado'));
+      // Órdenes de servicio (el técnico solo tiene cargadas las suyas)
+      if (Session.can('work-orders') || Session.can('my-orders')) {
+        out.push(...WorkOrderModel.all()
+          .filter(w => Utils.matches(q, w.company, w.technicianName, w.address, w.services))
+          .slice(0, 6)
+          .map(w => ({ group: 'Órdenes de servicio', icon: 'clipboard-check', title: w.company, sub: `${Utils.formatDateShort(w.date)} · ${w.technicianName || ''} · ${WorkOrderModel.statusConfig(w.status).label}`, run: () => WorkOrders.open(w.id) })));
+      }
     }
     out.push(...actions, ...routes);
     return out;

@@ -17,6 +17,9 @@ class Collection {
    * @param {boolean} opts.ignoreEmptySnapshot ignorar instantáneas vacías de la nube
    * @param {Function} opts.sort      orden de los elementos
    * @param {Function} opts.migrate   normaliza cada elemento al cargar
+   * @param {boolean} opts.local      false = no guardar copia en localStorage (datos sensibles o pesados;
+   *                                  Firestore ya mantiene su propia caché sin conexión)
+   * @param {Function} opts.query     () => [campo, operador, valor] para escuchar solo una parte de la colección
    */
   constructor(opts) {
     this.name = opts.name;
@@ -27,12 +30,15 @@ class Collection {
     this.ignoreEmptySnapshot = !!opts.ignoreEmptySnapshot;
     this.sortFn = opts.sort || null;
     this.migrate = opts.migrate || (x => x);
+    this.local = opts.local !== false;
+    this.query = opts.query || null;
     this.items = this._sort(this._load().map(this.migrate));
     this._emitQueued = false;
   }
 
   // ---------------- Persistencia local ----------------
   _load() {
+    if (!this.local) return Utils.clone(this.seed);
     try {
       const raw = localStorage.getItem(this.storageKey);
       if (raw) {
@@ -46,6 +52,7 @@ class Collection {
   }
 
   persistLocal() {
+    if (!this.local) return;
     try {
       localStorage.setItem(this.storageKey, JSON.stringify(this.items));
     } catch (err) {
@@ -149,7 +156,10 @@ class Collection {
   }
 
   listenCloud() {
-    return CloudSync.listen(this.cloud, docs => this.replaceFromCloud(docs), { ignoreEmpty: this.ignoreEmptySnapshot });
+    return CloudSync.listen(this.cloud, docs => this.replaceFromCloud(docs), {
+      ignoreEmpty: this.ignoreEmptySnapshot,
+      where: this.query ? this.query() : null
+    });
   }
 }
 
