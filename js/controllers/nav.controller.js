@@ -59,7 +59,7 @@ const Nav = (() => {
         go(a.dataset.route);
       });
     });
-    window.addEventListener('hashchange', () => show(routeFromHash()));
+    window.addEventListener('hashchange', () => go(routeFromHash()));
 
     const app = document.getElementById('app');
     if (localStorage.getItem(AppConfig.storagePrefix + 'sidebar_collapsed') === '1') app.classList.add('is-collapsed');
@@ -71,7 +71,7 @@ const Nav = (() => {
     document.getElementById('mobileMenuBtn').addEventListener('click', () => app.classList.toggle('is-mobile-open'));
     document.getElementById('sidebarScrim').addEventListener('click', closeMobile);
 
-    show(routeFromHash());
+    go(routeFromHash()); // corrige la URL si la ruta no es de este rol
   }
 
   return { init, go, register, renderCurrent, currentRoute, allowed };

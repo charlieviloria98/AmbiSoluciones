@@ -97,11 +97,18 @@ const Notifications = (() => {
         }));
     }
 
-    if (Session.is('admin', 'gerente', 'contador')) {
+    if (Session.is('admin', 'contador')) {
+      // Lo pendiente de verdad: visitas completadas y clientes "por facturar" que aún no tienen factura
+      Accounting.pendingBilling().forEach(g => list.push({
+        id: `bill:${g.key}:${g.workOrders.map(w => w.id).join(',')}`, tone: 'amber', icon: 'receipt', title: `Facturar a ${g.company}`,
+        desc: g.workOrders.length ? `${g.workOrders.length} visita(s) completada(s) sin factura` : `Servicio ejecutado · ${Utils.formatMoney(g.estimate)}`,
+        time: 'Facturación', run: () => Nav.go('billing'), order: 6
+      }));
+    } else if (Session.is('gerente')) {
       ClientModel.byStatus('por_facturar').forEach(c => list.push({
-        id: `bill:${c.id}:${c.updatedAt || ''}`, tone: 'amber', icon: 'receipt', title: `Facturar a ${c.company}`,
-        desc: Session.is('contador', 'admin') ? `Servicio ejecutado · ${Utils.formatMoney(c.contractedValue)}` : 'Servicio ejecutado, listo para facturar',
-        time: 'Facturación', run: () => (Session.can('billing') ? Nav.go('billing') : Drawer.openEntity('client', c.id)), order: 6
+        id: `bill:${c.id}:${c.updatedAt || ''}`, tone: 'amber', icon: 'receipt', title: `Por facturar: ${c.company}`,
+        desc: 'Servicio ejecutado; contabilidad debe facturarlo', time: 'Facturación',
+        run: () => Drawer.openEntity('client', c.id), order: 6
       }));
     }
 

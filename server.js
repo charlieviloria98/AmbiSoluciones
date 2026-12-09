@@ -52,7 +52,7 @@ function startServer(port) {
   server.on('error', (e) => {
     if (e.code === 'EADDRINUSE') {
       console.log(`Port ${port} in use, trying ${port + 1}...`);
-      startServer(port + 1);
+      startServer(Number(port) + 1);
     } else {
       console.error('Server error:', e);
     }
