@@ -1,33 +1,60 @@
 # Ambisoluciones · CRM
 
-CRM comercial y operativo de **Ambisoluciones S.A.S.** (servicios ambientales: control de plagas, residuos, aseo).
+CRM comercial, operativo y contable de **Ambisoluciones S.A.S.** (servicios ambientales: control de plagas, residuos, aseo).
+
+## Roles
+| Rol | Qué ve y qué hace |
+|---|---|
+| **Administrador** | Todo. Crea usuarios, asigna roles, activa o desactiva el acceso. |
+| **Gerencia** | Prospectos, clientes, agenda y calendario. Asigna visitas a los técnicos, define sus tareas, supervisa las órdenes, gestiona el color y la disponibilidad de cada técnico y la firma de la gerencia. |
+| **Contador** | Consulta clientes y trabajos realizados. Facturación, pagos a técnicos, libros y registros, estados financieros, impuestos, nómina y tesorería, sistema contable. |
+| **Técnico** | Trabajos del día, su calendario y sus asignaciones: lista de chequeo, fotos y evidencias, firma del cliente y acta PDF con las firmas del cliente, el técnico y la gerencia. **No ve precios ni costos.** |
+
+Los permisos se aplican en `firestore.rules`: aunque alguien manipule la aplicación, Firestore solo entrega a cada rol lo que le corresponde.
+
+## Puesta en marcha (una sola vez)
+1. En la consola de Firebase → *Authentication* → *Sign-in method*, habilita **Correo electrónico/contraseña**.
+2. Publica las reglas y el sitio:
+   ```bash
+   npx firebase-tools login
+   npx firebase-tools deploy --only firestore:rules,hosting
+   ```
+   ⚠️ Desde ese momento solo entran usuarios con sesión y rol.
+3. Abre la aplicación y elige **Configurar administrador inicial**. La primera cuenta que se registre queda como administrador; después esa opción desaparece.
+4. En **Usuarios y roles** crea las cuentas de gerencia, contabilidad y técnicos (cada uno recibe una contraseña temporal y puede cambiarla con *¿Olvidaste tu contraseña?*).
+5. En **Configuración operativa** carga la firma de la gerencia y ajusta las listas de chequeo.
+
+## Flujo de trabajo
+1. El prospecto se convierte en cliente → se abre el **asistente de asignación**: disponibilidad del cliente, técnicos sugeridos con sus espacios libres, tareas según los servicios y la cotización.
+2. La visita ocupa su espacio en el **Calendario** con el color del técnico y genera una **orden de servicio**.
+3. El técnico la inicia, marca la lista de chequeo, sube fotos (hallazgos o evidencia), recoge la firma del cliente y descarga el **acta PDF**.
+4. La gerencia ve la visita completada y el cliente pasa a *Por facturar*; el contador la factura desde **Facturación**, lo que alimenta libros, estados financieros e impuestos.
+5. Las **notificaciones** avisan las visitas de hoy, mañana y los próximos días; al hacer clic se marcan como leídas. Antes de una visita aparece un recordatorio flotante que se cierra con un clic.
+
+> Las facturas son pre-facturas o cuentas de cobro. La factura electrónica válida ante la DIAN se expide en el proveedor tecnológico autorizado. Los cálculos de nómina, impuestos y estados financieros son de apoyo y deben ser revisados por el contador público.
 
 ## Ejecutar en local
 ```bash
-npm start        # http://localhost:3000
+npm start        # http://localhost:3000 (conectado a Firebase real)
 ```
-También se puede abrir `index.html` directamente. Los datos se sincronizan con Firebase Firestore (proyecto `ambisoluciones-crm`) y se guardan en el navegador para trabajar sin conexión.
 
-## Publicar
+### Pruebas sin tocar los datos reales (emuladores)
 ```bash
-firebase deploy --only hosting
+npx firebase-tools emulators:start --only auth,firestore
+npm start
+# abrir http://localhost:3000/?emulador
 ```
-
-## Módulos
-- **Dashboard**: indicadores, embudo por etapa, próximas citas, demanda de servicios y operación.
-- **Prospectos**: lista o pipeline (arrastrar y soltar), cotizaciones con PDF en membrete oficial.
-- **Clientes activos**: estado operativo, visitas técnicas y orden de trabajo en PDF.
-- **Finalizados**, **Agenda**, **Catálogo de servicios** y **Papelera**.
-- Búsqueda global con `Ctrl + K`, notificaciones, exportación a CSV.
+Con `?emulador` la aplicación usa Auth (puerto 9099) y Firestore (puerto 8080) locales; la interfaz de los emuladores queda en http://127.0.0.1:4000.
 
 ## Arquitectura (MVC, JavaScript sin compilación)
 ```
-js/config        configuración de la app y Firebase
-js/core          utilidades, bus de eventos, sincronización con la nube, colección base
+js/config        configuración (rutas y roles, colores de técnicos, listas de chequeo) y Firebase
+js/core          utilidades, eventos, nube, sesión (Auth), disponibilidad y colección base
 js/data          datos de ejemplo
-js/models        un modelo por entidad
-js/services      reglas de negocio (crm.service), motor PDF y orden de trabajo
+js/models        un modelo por entidad (usuarios, órdenes de servicio, contabilidad, configuración…)
+js/services      reglas de negocio: CRM, asignación de visitas, acta de servicio, motor PDF
 js/views         generan el HTML de cada módulo
 js/controllers   acciones del usuario
-js/app.js        arranque
+js/app.js        arranque según el rol
+firestore.rules  permisos por rol
 ```
