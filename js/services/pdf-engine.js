@@ -824,9 +824,12 @@ const PdfEngine = (() => {
   }
 
   // Genera las páginas de una cotización con la plantilla indicada ('plagas' | 'aseo')
+  function buildQuoteHtml(prospect, template) {
+    return template === 'aseo' ? buildAseoDocumentHtml(prospect) : buildPlagasDocumentHtml(prospect);
+  }
+
   function renderQuote(prospect, template) {
-    const inner = template === 'aseo' ? buildAseoDocumentHtml(prospect) : buildPlagasDocumentHtml(prospect);
-    return renderDocument(inner);
+    return renderDocument(buildQuoteHtml(prospect, template));
   }
 
   // Imprime las páginas tal cual (tamaño carta, sin márgenes del navegador)
@@ -859,6 +862,8 @@ const PdfEngine = (() => {
     COMPANY,
     renderDocument,
     renderQuote,
+    buildQuoteHtml,   // HTML (.qdoc) de la cotización, base para editar el PDF
+    ensureDocStyles,
     buildPdfFromPages,
     printPages,
     // Piezas para construir otros documentos con el mismo formato
