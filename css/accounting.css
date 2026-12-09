@@ -1,0 +1,143 @@
+/* =====================================================================
+   AMBISOLUCIONES CRM · MÓDULO CONTABLE (rol "contador")
+   Solo clases nuevas con prefijo acc-; reutiliza los tokens de base.css.
+   ===================================================================== */
+
+/* ------------------------------ Espaciado y utilidades ------------------------------ */
+.acc-mt { margin-top: 16px; }
+.acc-mt-sm { margin-top: 10px; }
+.acc-mb { margin-bottom: 16px; }
+.acc-mb-sm { margin-bottom: 8px; }
+.acc-c { text-align: center; }
+.acc-r { text-align: right; }
+.acc-num { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--ink-900); white-space: nowrap; }
+.acc-neg { color: var(--red-600); font-weight: 700; }
+.acc-sub { font-size: var(--fs-xs); color: var(--ink-500); margin-top: 2px; }
+.acc-muted { opacity: 0.75; }
+.acc-h4 { font-size: var(--fs-md); font-weight: 800; margin: 18px 0 8px; }
+.acc-ico-sm { width: 13px; height: 13px; vertical-align: -2px; color: var(--ink-400); }
+.acc-w-auto { width: auto; }
+.acc-w-120 { width: 120px; }
+.acc-w-160 { width: 160px; flex-shrink: 0; }
+.acc-w-220 { width: 220px; max-width: 100%; }
+.acc-kpi-value { font-size: 1.6rem; }
+
+.acc-link {
+  color: var(--brand-600);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  margin-left: 6px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.acc-link:hover { color: var(--brand-800); }
+
+.acc-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+
+/* ------------------------------ Tablas ------------------------------ */
+.acc-surface { background: var(--surface); box-shadow: var(--shadow-xs); }
+.acc-table { min-width: 640px; }
+.acc-table td { vertical-align: middle; padding: 10px 10px; font-size: var(--fs-sm); color: var(--ink-700); }
+.acc-table th { white-space: nowrap; }
+.acc-table td strong { color: var(--ink-900); }
+.acc-table tbody tr:hover { background: var(--ink-50); }
+.acc-table--compact { min-width: 0; }
+.acc-table--compact td { padding: 7px 8px; }
+.acc-table .avatar { vertical-align: middle; margin-right: 6px; }
+.acc-row--void td { color: var(--ink-400); text-decoration: line-through; }
+.acc-row--void td .badge, .acc-row--void td .acc-actions { text-decoration: none; }
+.acc-row--done td { color: var(--ink-400); }
+.acc-row--active td { background: var(--brand-50); }
+
+.acc-details summary {
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--brand-700);
+  margin-top: 12px;
+}
+.acc-details summary:hover { color: var(--brand-800); }
+
+/* ------------------------------ Antigüedad de cartera ------------------------------ */
+.acc-aging { padding: 8px 0; }
+.acc-aging + .acc-aging { border-top: 1px solid var(--ink-150); }
+.acc-aging__top { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-sm); color: var(--ink-700); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.acc-bar { height: 8px; background: var(--ink-100); border-radius: var(--r-full); overflow: hidden; }
+.acc-bar__fill { height: 100%; border-radius: var(--r-full); min-width: 2px; transition: width 0.3s var(--ease); }
+.acc-bar--green { background: var(--brand-500); }
+.acc-bar--blue { background: var(--blue-600); }
+.acc-bar--amber { background: var(--amber-600); }
+.acc-bar--red { background: var(--red-600); }
+
+/* ------------------------------ Fichas de totales ------------------------------ */
+.acc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.acc-chip {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 7px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-xs);
+  font-size: var(--fs-sm);
+  color: var(--ink-600);
+  font-variant-numeric: tabular-nums;
+}
+.acc-chip strong { color: var(--ink-900); }
+.acc-chip small { color: var(--ink-400); }
+.acc-chip--in { border-color: var(--brand-200); background: var(--brand-50); }
+.acc-chip--out { border-color: var(--blue-100); background: var(--blue-50); }
+
+/* ------------------------------ Formularios ------------------------------ */
+.acc-inline-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.acc-inline-row > .input { flex: 1; min-width: 160px; }
+.acc-inline-row > .acc-w-auto, .acc-inline-row > .acc-w-160, .acc-inline-row > .acc-w-220 { flex: 0 0 auto; min-width: 0; }
+
+.acc-rate { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--ink-500); margin-left: auto; margin-right: 10px; }
+.acc-rate input { width: 78px; min-height: 30px; padding: 4px 8px; text-align: right; }
+.acc-rate--block { display: flex; margin: 0; }
+.acc-rate--block input { width: 100%; }
+.acc-rate--block span { font-weight: 700; padding-left: 4px; }
+
+/* ------------------------------ Estados financieros ------------------------------ */
+.acc-doc-head {
+  border-bottom: 2px solid var(--brand-600);
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--ink-700);
+}
+.acc-doc-note { font-style: italic; color: var(--ink-500); }
+.acc-statements { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.acc-statement {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  background: var(--surface-2);
+}
+.acc-statement__title { font-size: 0.95rem; font-weight: 800; margin-bottom: 10px; }
+.acc-statement__group {
+  margin-top: 12px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+.acc-statement .totals__row { font-size: var(--fs-sm); padding: 4px 0; }
+
+/* ------------------------------ Adaptable ------------------------------ */
+@media (max-width: 1280px) {
+  .acc-statements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .acc-statements { grid-template-columns: 1fr; }
+  .acc-w-220 { width: 100%; }
+  .acc-rate { margin-right: 4px; }
+}
+
+/* ------------------------------ Impresión ------------------------------ */
+@media print {
+  .acc-actions, .acc-details summary { display: none; }
+  .acc-statement { break-inside: avoid; background: none; }
+}

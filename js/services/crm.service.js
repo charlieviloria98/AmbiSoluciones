@@ -141,7 +141,7 @@ const CrmService = (() => {
       AppointmentModel.update(a.id, { entityType: toType, entityId: toId });
     });
     WorkOrderModel.filter(w => w.entityType === fromType && w.entityId === fromId).forEach(w => {
-      WorkOrderModel.update(w.id, { entityType: toType, entityId: toId });
+      WorkOrderModel.update(w.id, { entityType: toType, entityId: toId, clientId: toType === 'client' ? toId : '' });
     });
   }
 

@@ -105,7 +105,7 @@ const Notifications = (() => {
       }));
     }
 
-    if (Session.is('admin', 'contador') && window.InvoiceModel) {
+    if (Session.is('admin', 'contador')) {
       InvoiceModel.filter(inv => inv.status === 'emitida' && inv.dueDate && inv.dueDate < today).forEach(inv => list.push({
         id: `due:${inv.id}:${inv.dueDate}`, tone: 'red', icon: 'alarm-clock', title: `Factura vencida ${inv.number || ''} · ${inv.company}`,
         desc: `Venció ${Utils.relativeDayLabel(inv.dueDate).toLowerCase()} · saldo por cobrar`, time: 'Cartera',

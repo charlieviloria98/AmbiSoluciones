@@ -36,7 +36,7 @@ Object.assign(WorkOrderModel, {
   },
 
   forClient(clientId) {
-    return this.filter(w => w.clientId === clientId);
+    return this.filter(w => w.clientId === clientId || (w.entityType === 'client' && w.entityId === clientId));
   },
 
   open() {

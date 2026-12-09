@@ -578,8 +578,9 @@ const Accounting = (() => {
     const billed = InvoiceModel.billedWorkOrderIds();
     const groups = {};
     WorkOrderModel.filter(w => w.status === 'completada' && !billed.has(w.id)).forEach(w => {
-      const key = w.clientId || 'wo:' + w.id;
-      if (!groups[key]) groups[key] = { key, clientId: w.clientId || '', company: w.company || 'Cliente sin nombre', workOrders: [], flagged: false };
+      const cid = w.clientId || (w.entityType === 'client' ? w.entityId : '');
+      const key = cid || 'wo:' + w.id;
+      if (!groups[key]) groups[key] = { key, clientId: cid, company: w.company || 'Cliente sin nombre', workOrders: [], flagged: false };
       groups[key].workOrders.push(w);
     });
     ClientModel.filter(c => c.operationalStatus === 'por_facturar' && InvoiceModel.forClient(c.id).length === 0).forEach(c => {

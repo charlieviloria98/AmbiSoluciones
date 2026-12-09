@@ -49,6 +49,7 @@ const AssignmentService = (() => {
       id: Utils.uid('OS'),
       entityType: data.entityType,
       entityId: entity.id,
+      clientId: data.entityType === 'client' ? entity.id : '',
       appointmentId: appointment.id,
       technicianId: tech.id,
       technicianName: tech.name,

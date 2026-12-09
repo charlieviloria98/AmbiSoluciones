@@ -8,9 +8,7 @@
 const App = (() => {
   // Modelos contables (los define js/models/accounting.models.js)
   function accountingModels() {
-    return ['InvoiceModel', 'TechPaymentModel', 'LedgerModel', 'PayrollRunModel']
-      .map(name => window[name])
-      .filter(Boolean);
+    return [InvoiceModel, TechPaymentModel, LedgerModel, PayrollRunModel];
   }
 
   // Colecciones que escucha cada rol (deben coincidir con firestore.rules)
@@ -45,7 +43,7 @@ const App = (() => {
     users: ['users'],
     checklists: ['settings', 'services'],
     trash: ['trash'],
-    accounting: ['invoices', 'ledger', 'techPayments', 'payrollRuns', 'clients', 'workOrders', 'settings'],
+    accounting: ['invoices', 'ledger', 'techPayments', 'payrollRuns', 'clients', 'finishedClients', 'workOrders', 'settings'],
     billing: ['invoices', 'clients', 'finishedClients', 'workOrders', 'settings'],
     'tech-payments': ['techPayments', 'workOrders', 'users', 'settings'],
     ledger: ['ledger', 'settings'],
@@ -130,9 +128,7 @@ const App = (() => {
   }
 
   function controllers() {
-    const accounting = ['FinanceDash', 'Billing', 'TechPay', 'Ledger', 'Statements', 'Taxes', 'Payroll', 'AccSettings']
-      .map(name => window[name])
-      .filter(c => c && typeof c.init === 'function');
+    const accounting = [FinanceDash, Billing, TechPay, Ledger, Statements, Taxes, Payroll, AccSettings];
     return [
       Dashboard, Prospects, Clients, Finished, Agenda, Statuses, Trash, QuoteEditor, Notifications,
       CalendarCtrl, WorkOrders, TechWork, Admin, OpsConfig, ...accounting

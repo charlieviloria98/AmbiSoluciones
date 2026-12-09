@@ -95,11 +95,17 @@ const CloudSync = (() => {
     if (!isReady()) return () => {};
     let ref = db.collection(collection);
     if (where) ref = ref.where(where[0], where[1], where[2]);
-    return ref.onSnapshot(snapshot => {
-      if (ignoreEmpty && snapshot.empty) return;
-      const docs = [];
-      snapshot.forEach(doc => docs.push(doc.data()));
-      onData(docs, snapshot.metadata);
+    let first = true;
+    // includeMetadataChanges: avisa cuando el servidor confirma los datos que llegaron de la caché
+    // (sin eso el indicador se quedaba en "Sin conexión" si nada había cambiado).
+    return ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
+      const dataChanged = first || snapshot.docChanges().length > 0;
+      first = false;
+      if (dataChanged && !(ignoreEmpty && snapshot.empty)) {
+        const docs = [];
+        snapshot.forEach(doc => docs.push(doc.data()));
+        onData(docs, snapshot.metadata);
+      }
       if (!snapshot.metadata.hasPendingWrites && pending === 0) {
         setStatus(snapshot.metadata.fromCache ? 'offline' : 'connected', snapshot.metadata.fromCache ? 'Sin conexión' : 'Sincronizado');
       }
