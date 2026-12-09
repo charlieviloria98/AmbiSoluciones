@@ -3,8 +3,9 @@
  * Se abre al convertir un prospecto en cliente o desde la ficha del cliente.
  * 1. Disponibilidad del cliente (días y horario).
  * 2. Técnicos sugeridos con los primeros horarios libres que coinciden con el cliente.
- * 3. Tareas (lista de chequeo) según los servicios y la propuesta aceptada.
- * 4. Agenda la visita y crea la orden de servicio para el técnico.
+ * 3. Sede de la visita (nombre, dirección, celular y responsable).
+ * 4. Tareas (lista de chequeo) según los servicios y la propuesta aceptada.
+ * Al confirmar, agenda la visita y crea la orden de servicio para el técnico.
  */
 const Assignment = (() => {
   let state = null;
@@ -57,34 +58,26 @@ const Assignment = (() => {
       </div>`;
   }
 
-  function tasksSection(e) {
-    const tasks = Checklists.suggestedTasks(e);
+  function siteSection() {
     return `
       <div class="qe-section">
         <div class="qe-section__head">
-          <div class="qe-section__title"><span class="qe-step">3</span>Lo que debe hacer el técnico</div>
-          <span class="muted" style="font-size:var(--fs-sm)">Desmarca lo que no aplique o agrega tareas</span>
+          <div class="qe-section__title"><span class="qe-step">3</span>Sede de la visita</div>
+          <span class="muted" style="font-size:var(--fs-sm)">El técnico verá estos datos en su orden de servicio</span>
         </div>
-        <div class="task-edit" id="asgTasks">${tasks.map(t => taskRow(t.text, t.source)).join('')}</div>
-        <div class="task-add">
-          <input type="text" class="input" id="asgNewTask" placeholder="Nueva tarea para el técnico…" onkeydown="if(event.key==='Enter'){event.preventDefault();Assignment.addTask()}">
-          <button type="button" class="btn btn--sm" onclick="Assignment.addTask()">${UI.icon('plus')}<span>Agregar</span></button>
-        </div>
-        <div class="field" style="margin-top:14px">
-          <label for="asgInstructions">Instrucciones para el técnico</label>
-          <textarea id="asgInstructions" rows="3" placeholder="Persona que recibe, EPP requeridos, zonas prioritarias…">${esc(e.notes || '')}</textarea>
-          <span class="field__hint">El técnico no ve valores, cotizaciones ni información financiera.</span>
-        </div>
+        <div class="form-grid">${SiteForm.fieldsHtml('asg')}</div>
       </div>`;
   }
 
-  function taskRow(text, source = '') {
+  function tasksSection(e) {
     return `
-      <label class="task-edit__row" data-task-row>
-        <input type="checkbox" checked>
-        <input type="text" class="input input--sm" value="${esc(text)}">
-        ${source ? `<span class="task-edit__src">${esc(source)}</span>` : ''}
-      </label>`;
+      <div class="qe-section">
+        <div class="qe-section__head">
+          <div class="qe-section__title"><span class="qe-step">4</span>Lo que debe hacer el técnico</div>
+          <span class="muted" style="font-size:var(--fs-sm)">Revisa la lista de chequeo, el EPP y los insumos</span>
+        </div>
+        ${TaskPlanner.html('asg', { instructions: e.notes || '' })}
+      </div>`;
   }
 
   function durationLabel(min) {
@@ -131,13 +124,6 @@ const Assignment = (() => {
     return Availability.normalize({ days, start: Forms.value('asgCliStart'), end: Forms.value('asgCliEnd'), notes: Forms.value('asgCliNotes') });
   }
 
-  function readTasks() {
-    return [...document.querySelectorAll('#asgTasks [data-task-row]')]
-      .filter(row => row.querySelector('input[type=checkbox]').checked)
-      .map(row => row.querySelector('input[type=text]').value.trim())
-      .filter(Boolean);
-  }
-
   // ---------------- Acciones ----------------
   /**
    * @param {'client'|'prospect'} entityType
@@ -157,11 +143,13 @@ const Assignment = (() => {
       title: `Asignar técnico · ${e.company}`,
       subtitle: reason || 'Elige el técnico según la disponibilidad del cliente y del técnico.',
       dismissable: false,
-      body: availabilitySection(av) + visitSection(e) + tasksSection(e),
+      body: availabilitySection(av) + visitSection(e) + siteSection() + tasksSection(e),
       foot: `
         <button type="button" class="btn" data-close-modal>Ahora no</button>
         <button type="button" class="btn btn--primary" id="asgSubmit" onclick="Assignment.submit()">${UI.icon('calendar-check')}<span>Asignar y agendar</span></button>`
     });
+    SiteForm.bind('asg', entityType, entityId);
+    TaskPlanner.load('asg', e);
     refresh();
   }
 
@@ -211,15 +199,6 @@ const Assignment = (() => {
     return result;
   }
 
-  function addTask() {
-    const input = document.getElementById('asgNewTask');
-    const text = input ? input.value.trim() : '';
-    if (!text) return;
-    document.getElementById('asgTasks').insertAdjacentHTML('beforeend', taskRow(text, 'Agregada'));
-    input.value = '';
-    input.focus();
-  }
-
   async function submit() {
     const e = entity();
     if (!e) return;
@@ -230,8 +209,13 @@ const Assignment = (() => {
       UI.toast('Elige un técnico, la fecha y la hora (o toca un horario sugerido).', 'error');
       return;
     }
-    const tasks = readTasks();
-    if (!tasks.length) {
+    const siteError = SiteForm.validate(SiteForm.read('asg'));
+    if (siteError) {
+      UI.toast(siteError, 'error');
+      return;
+    }
+    const plan = TaskPlanner.read('asg');
+    if (!plan.tasks.length) {
       UI.toast('Deja al menos una tarea para el técnico.', 'error');
       return;
     }
@@ -248,6 +232,7 @@ const Assignment = (() => {
     }
     // Se guarda la disponibilidad del cliente para próximas asignaciones
     CrmService.modelFor(state.entityType).update(e.id, { availability: readAvailability() });
+    const site = ClientSites.remember(state.entityType, e.id, SiteForm.read('asg'));
     const res = AssignmentService.createVisit({
       entityType: state.entityType,
       entityId: e.id,
@@ -256,8 +241,11 @@ const Assignment = (() => {
       start,
       durationMin: state.duration,
       meetingType: Forms.value('asgType'),
-      instructions: Forms.value('asgInstructions'),
-      tasks
+      instructions: plan.instructions,
+      site,
+      tasks: plan.tasks,
+      ppe: plan.ppe,
+      supplies: plan.supplies
     });
     if (!res) {
       UI.toast('No se pudo asignar la visita.', 'error');
@@ -269,5 +257,5 @@ const Assignment = (() => {
     UI.toast(`Visita asignada a ${res.workOrder.technicianName}: ${Utils.formatDateLong(date)}, ${Utils.formatTime12h(start)}.`);
   }
 
-  return { open, toggleDay, refresh, pick, check, addTask, submit };
+  return { open, toggleDay, refresh, pick, check, submit };
 })();

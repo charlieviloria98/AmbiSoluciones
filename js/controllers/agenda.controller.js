@@ -30,6 +30,10 @@ const Agenda = (() => {
   function openCreate(type = 'prospect', entityId = '') {
     const form = document.getElementById('appointmentForm');
     if (form) form.reset();
+    const siteBox = document.getElementById('aptSiteBox');
+    if (siteBox && !siteBox.children.length) siteBox.innerHTML = SiteForm.fieldsHtml('apt');
+    // El bloque de tareas se arma de nuevo en cada apertura (EPP e insumos en blanco)
+    document.getElementById('aptPlannerBox').innerHTML = TaskPlanner.html('apt');
     setFormType(type, entityId);
     document.getElementById('aptDate').value = Utils.todayISO();
     document.getElementById('aptTime').value = '09:00';
@@ -52,6 +56,11 @@ const Agenda = (() => {
     const box = document.getElementById('aptSlotCheck');
     if (!box) return;
     const techId = Forms.value('aptTechnician');
+    // Con técnico se arma su orden de servicio: lista de chequeo, EPP, insumos e instrucciones
+    const planner = document.getElementById('aptPlannerBlock');
+    if (planner) planner.hidden = !techId;
+    const objective = document.getElementById('aptObjectiveField');
+    if (objective) objective.hidden = !!techId;
     if (!techId) {
       box.hidden = true;
       box.innerHTML = '';
@@ -71,8 +80,18 @@ const Agenda = (() => {
   function setFormType(type, entityId = '') {
     formType = type === 'client' ? 'client' : 'prospect';
     AgendaView.renderEntityOptions(formType, entityId);
-    checkSlot();
+    onEntityChange();
     UI.refreshIcons();
+  }
+
+  // Al cambiar la empresa se cargan sus sedes
+  function onEntityChange() {
+    const entity = CrmService.findEntity(formType, Forms.value('aptEntitySelect'));
+    SiteForm.bind('apt', formType, entity ? entity.id : '');
+    TaskPlanner.load('apt', entity);
+    const instr = document.getElementById('aptInstructions');
+    if (instr) instr.value = entity ? String(entity.notes || '') : '';
+    checkSlot();
   }
 
   function submitCreate(e) {
@@ -82,12 +101,23 @@ const Agenda = (() => {
       UI.toast('Selecciona una empresa.', 'error');
       return;
     }
+    const siteError = SiteForm.validate(SiteForm.read('apt'));
+    if (siteError) {
+      UI.toast(siteError, 'error');
+      return;
+    }
+    // La sede queda guardada en la empresa para las próximas citas
+    const site = ClientSites.remember(formType, entityId, SiteForm.read('apt'));
     const technicianId = Forms.value('aptTechnician');
     const durationMin = Number(Forms.value('aptDuration')) || 60;
     let apt = null;
     if (technicianId) {
       // Con técnico: la cita ocupa su calendario y se crea su orden de servicio
-      const entity = CrmService.findEntity(formType, entityId);
+      const plan = TaskPlanner.read('apt');
+      if (!plan.tasks.length) {
+        UI.toast('Deja al menos una tarea en la lista de chequeo del técnico.', 'error');
+        return;
+      }
       const res = AssignmentService.createVisit({
         entityType: formType,
         entityId,
@@ -96,8 +126,11 @@ const Agenda = (() => {
         start: Forms.value('aptTime'),
         durationMin,
         meetingType: Forms.value('aptMeetingType'),
-        instructions: Forms.value('aptObjective'),
-        tasks: Checklists.suggestedTasks(entity).map(t => t.text)
+        instructions: plan.instructions,
+        site,
+        tasks: plan.tasks,
+        ppe: plan.ppe,
+        supplies: plan.supplies
       });
       apt = res && res.appointment;
     } else {
@@ -106,6 +139,7 @@ const Agenda = (() => {
         time: Forms.value('aptTime'),
         meetingType: Forms.value('aptMeetingType'),
         objective: Forms.value('aptObjective'),
+        site,
         durationMin
       });
     }
@@ -114,7 +148,7 @@ const Agenda = (() => {
       return;
     }
     UI.closeModal('appointmentModal');
-    UI.toast(`Cita con ${apt.company}: ${Utils.formatDateLong(apt.date)}, ${apt.time}.`);
+    UI.toast(`Cita con ${apt.company}${site.name ? ' (' + site.name + ')' : ''}: ${Utils.formatDateLong(apt.date)}, ${apt.time}.`);
   }
 
   async function markAttended(aptId) {
@@ -131,5 +165,5 @@ const Agenda = (() => {
     Nav.register('calendar', render);
   }
 
-  return { init, render, setFilter, onSearch, openCreate, openAt, checkSlot, setFormType, submitCreate, markAttended };
+  return { init, render, setFilter, onSearch, openCreate, openAt, checkSlot, setFormType, onEntityChange, submitCreate, markAttended };
 })();

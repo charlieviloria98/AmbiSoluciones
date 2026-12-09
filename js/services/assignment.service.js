@@ -21,7 +21,10 @@ const AssignmentService = (() => {
    * @param {number} data.durationMin
    * @param {string} [data.meetingType]
    * @param {string} [data.instructions]
+   * @param {object} [data.site]      sede de la visita { name, address, phone, contact }
    * @param {string[]} data.tasks     textos de las tareas a realizar
+   * @param {string[]} [data.ppe]     EPP y requisitos de ingreso
+   * @param {string} [data.supplies]  insumos y equipos a llevar
    * @returns {{appointment:object, workOrder:object}|null}
    */
   function createVisit(data) {
@@ -33,6 +36,7 @@ const AssignmentService = (() => {
     const durationMin = Number(data.durationMin) || Availability.DEFAULT_DURATION;
     const meetingType = data.meetingType || (data.entityType === 'client' ? AppConfig.meetingTypes.client[0] : AppConfig.meetingTypes.prospect[0]);
     const instructions = String(data.instructions || '').trim();
+    const site = data.site && !ClientSites.isEmpty(data.site) ? ClientSites.clean(data.site) : null;
 
     const appointment = CrmService.scheduleAppointment(data.entityType, data.entityId, {
       date: data.date,
@@ -40,7 +44,8 @@ const AssignmentService = (() => {
       meetingType,
       objective: instructions || `${meetingType} · Técnico: ${tech.name}`,
       technicianId: tech.id,
-      durationMin
+      durationMin,
+      site
     });
     if (!appointment) return null;
 
@@ -55,9 +60,11 @@ const AssignmentService = (() => {
       technicianName: tech.name,
       // Solo datos operativos: el técnico no ve precios, cotizaciones ni valores
       company: entity.company,
-      contactPerson: entity.contactPerson || '',
-      phone: entity.phone || '',
-      address: entity.address || '',
+      // Datos de la sede a la que va el técnico (si no se indicó, los de la empresa)
+      site,
+      contactPerson: (site && site.contact) || entity.contactPerson || '',
+      phone: (site && site.phone) || entity.phone || '',
+      address: (site && site.address) || entity.address || '',
       services: Utils.servicesOf(entity),
       meetingType,
       date: data.date,
@@ -67,6 +74,8 @@ const AssignmentService = (() => {
       instructions,
       siteNotes: String(entity.notes || '').slice(0, 2000),
       tasks: (data.tasks || []).map(newTask).filter(t => t.text),
+      ppe: (data.ppe || []).map(p => String(p).slice(0, 80)).slice(0, 20),
+      supplies: String(data.supplies || '').trim().slice(0, 1500),
       status: 'asignada',
       observations: '',
       evidenceCount: 0,

@@ -72,6 +72,7 @@ const ServiceReport = (() => {
           <tbody>
             ${row('Código', e(WorkOrderModel.code(wo)))}
             ${row('Cliente', e(wo.company))}
+            ${wo.site && wo.site.name ? row('Sede', e(wo.site.name)) : ''}
             ${row('Dirección', e(wo.address || 'Instalaciones del cliente'))}
             ${row('Fecha y hora', `${e(Utils.formatDateLong(wo.date))} · ${e(timeRange)}`)}
             ${row('Tipo de visita', e(wo.meetingType || 'Visita técnica'))}

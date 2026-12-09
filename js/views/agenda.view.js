@@ -40,6 +40,7 @@ const AgendaView = {
             ${UI.badge(isClient ? 'Cliente' : 'Prospecto', isClient ? 'blue' : 'amber')}
             <span class="event__company">${esc(a.company)}</span>
             <span class="event__type">· ${esc(a.meetingType || 'Cita')}</span>
+            ${a.site && a.site.name ? `<span class="site-tag">${UI.icon('map-pin')}${esc(a.site.name)}</span>` : ''}
           </div>
           ${a.objective ? `<div class="event__objective">${esc(a.objective)}</div>` : ''}
           ${a.technicianId ? `<div class="event__tech"><span class="tech-dot" style="background:${esc(UserModel.colorOf(a.technicianId))}"></span>${esc(a.technicianName || UserModel.nameOf(a.technicianId))}${a.end ? ` · hasta ${esc(Utils.formatTime12h(a.end))}` : ''}</div>` : ''}

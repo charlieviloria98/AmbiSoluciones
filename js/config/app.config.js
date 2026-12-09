@@ -180,6 +180,13 @@ const AppConfig = Object.freeze({
     ]
   },
 
+  // EPP y requisitos de ingreso que la gerencia puede exigir en una visita
+  ppeOptions: [
+    'Casco', 'Gafas de seguridad', 'Guantes de nitrilo', 'Respirador con filtros', 'Tapabocas N95',
+    'Overol / traje de protección', 'Botas de seguridad', 'Protección auditiva', 'Arnés (trabajo en alturas)',
+    'Carné y planilla de seguridad social (ARL)', 'Curso de alturas vigente', 'Fichas técnicas y hojas de seguridad'
+  ],
+
   ivaRate: 0.19,
   storagePrefix: 'ambi_'
 });

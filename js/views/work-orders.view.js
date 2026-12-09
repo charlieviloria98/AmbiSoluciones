@@ -36,7 +36,7 @@ const WorkOrdersView = (() => {
           ${UI.avatar(wo.company)}
           <div class="record__titles">
             <div class="record__name" title="${esc(wo.company)}">${esc(wo.company)}</div>
-            <div class="record__sub"><span>${esc(WorkOrderModel.code(wo))}</span><span class="sep">·</span><span class="truncate">${esc((wo.services || []).join(' • ') || wo.meetingType || '')}</span></div>
+            <div class="record__sub"><span>${esc(WorkOrderModel.code(wo))}</span>${wo.site && wo.site.name ? `<span class="sep">·</span><span class="site-tag">${UI.icon('map-pin')}${esc(wo.site.name)}</span>` : ''}<span class="sep">·</span><span class="truncate">${esc((wo.services || []).join(' • ') || wo.meetingType || '')}</span></div>
           </div>
         </div>
         <div class="record__col">
@@ -78,6 +78,7 @@ const WorkOrdersView = (() => {
         <div class="wo-card__time"><b>${esc(Utils.formatTime12h(wo.start))}</b><small>${esc(wo.end ? Utils.formatTime12h(wo.end) : '')}</small></div>
         <div class="wo-card__body">
           <div class="wo-card__head"><span class="wo-card__company">${esc(wo.company)}</span>${statusBadge(wo.status)}</div>
+          ${wo.site && wo.site.name ? `<div class="wo-card__site">${UI.icon('building')}<b>${esc(wo.site.name)}</b>${wo.contactPerson ? ` · ${esc(wo.contactPerson)}` : ''}</div>` : ''}
           <div class="wo-card__meta">
             ${wo.address ? `<span>${UI.icon('map-pin')}${esc(wo.address)}</span>` : ''}
             <span>${UI.icon('wrench')}${esc((wo.services || []).join(' • ') || wo.meetingType || 'Visita técnica')}</span>
@@ -143,8 +144,10 @@ const WorkOrdersView = (() => {
       <div class="panel panel--highlight">
         <div class="panel__title">${UI.icon('map-pinned')}Datos de la visita</div>
         <div class="spec-list">
+          ${wo.site && wo.site.name ? `<div class="spec"><small>Sede</small><span><b>${esc(wo.site.name)}</b></span></div>` : ''}
           <div class="spec"><small>Dirección</small><span>${esc(wo.address || 'Por confirmar')}</span></div>
-          <div class="spec"><small>Contacto</small><span>${esc(wo.contactPerson || '—')}</span></div>
+          <div class="spec"><small>${wo.site ? 'Responsable en la sede' : 'Contacto'}</small><span>${esc(wo.contactPerson || '—')}</span></div>
+          <div class="spec"><small>Celular</small><span>${esc(wo.phone || '—')}</span></div>
           <div class="spec"><small>Servicios</small><span>${esc((wo.services || []).join(' • ') || '—')}</span></div>
           <div class="spec"><small>Tipo de visita</small><span>${esc(wo.meetingType || '—')}</span></div>
         </div>
@@ -153,6 +156,12 @@ const WorkOrdersView = (() => {
           ${tel ? `<a class="btn btn--sm" href="tel:${tel}">${UI.icon('phone')}<span>Llamar</span></a>` : ''}
           ${wa ? `<a class="btn btn--sm" href="${wa}" target="_blank" rel="noopener">${UI.icon('message-circle')}<span>WhatsApp</span></a>` : ''}
         </div>
+        ${(wo.ppe && wo.ppe.length) || wo.supplies ? `
+        <div class="wo-prep">
+          <div class="wo-prep__title">${UI.icon('backpack')}Antes de salir</div>
+          ${wo.ppe && wo.ppe.length ? `<div class="wo-prep__row"><small>EPP y requisitos de ingreso</small><div class="wo-prep__chips">${wo.ppe.map(p => `<span class="chip is-active">${UI.icon('shield-check')}${esc(p)}</span>`).join('')}</div></div>` : ''}
+          ${wo.supplies ? `<div class="wo-prep__row"><small>Insumos y equipos a llevar</small><p>${esc(wo.supplies)}</p></div>` : ''}
+        </div>` : ''}
         ${wo.instructions ? `<div class="wo-instructions"><small>Instrucciones de la gerencia</small><p>${esc(wo.instructions)}</p></div>` : ''}
         ${wo.siteNotes && wo.siteNotes !== wo.instructions ? `<div class="wo-instructions"><small>Notas del sitio</small><p>${esc(wo.siteNotes)}</p></div>` : ''}
       </div>`;

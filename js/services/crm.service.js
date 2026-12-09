@@ -83,7 +83,8 @@ const CrmService = (() => {
       estimatedValue: fc.contractedValue || 'Por definir',
       notes: `Cliente recurrente (${fc.completionDate || 'servicio anterior'}). Notas previas: ${fc.notes || 'ninguna'}`,
       appointmentsHistory: fc.appointmentsHistory || [],
-      rut: fc.rut || null // si vuelve a ser cliente, conserva su RUT
+      rut: fc.rut || null, // si vuelve a ser cliente, conserva su RUT
+      sites: fc.sites || []
     });
     FinishedClientModel.remove(finishedId);
     return prospect;
@@ -160,7 +161,8 @@ const CrmService = (() => {
    * @param {'prospect'|'client'} entityType
    * @param {string} entityId
    * @param {{date:string, time:string, meetingType:string, objective?:string,
-   *          technicianId?:string, durationMin?:number}} data
+   *          technicianId?:string, durationMin?:number, site?:object}} data
+   *   site: sede de la visita { name, address, phone, contact } (si falta, los datos de la empresa).
    *   technicianId/durationMin: el espacio queda ocupado en el calendario del técnico.
    */
   function scheduleAppointment(entityType, entityId, data) {
@@ -179,11 +181,13 @@ const CrmService = (() => {
     const technicianId = data.technicianId || '';
     const technicianName = technicianId ? UserModel.nameOf(technicianId) : '';
 
+    const site = data.site && !ClientSites.isEmpty(data.site) ? ClientSites.clean(data.site) : null;
+
     const history = Array.isArray(entity.appointmentsHistory) ? entity.appointmentsHistory : [];
-    history.unshift({ id, date: data.date, time, meetingType, objective, technicianName, attended: false, createdAt: Utils.nowISO() });
+    history.unshift({ id, date: data.date, time, meetingType, objective, technicianName, siteName: site ? site.name : '', attended: false, createdAt: Utils.nowISO() });
     entity.appointmentsHistory = history;
 
-    const summary = `${meetingType} · ${Utils.formatDateLong(data.date)}, ${time}`;
+    const summary = `${meetingType}${site && site.name ? ' · ' + site.name : ''} · ${Utils.formatDateLong(data.date)}, ${time}`;
     if (entityType === 'client') entity.lastServiceDate = summary;
     else entity.nextAction = summary;
     model.save(entity);
@@ -193,14 +197,15 @@ const CrmService = (() => {
       entityType,
       entityId: entity.id,
       company: entity.company,
-      contactPerson: entity.contactPerson || '',
-      phone: entity.phone || '',
+      contactPerson: (site && site.contact) || entity.contactPerson || '',
+      phone: (site && site.phone) || entity.phone || '',
+      site,
       date: data.date,
       time,
       meetingType,
       objective: objective || `${meetingType} con ${entity.company}`,
       service: Utils.servicesOf(entity).join(' • ') || entity.service || '',
-      address: entity.address || '',
+      address: (site && site.address) || entity.address || '',
       technicianId,
       technicianName,
       ownerId: data.ownerId || Session.uid() || '',
