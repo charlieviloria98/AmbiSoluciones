@@ -446,3 +446,50 @@ body.is-auth .app { display: none; }
 .mtg-group small { display: block; margin-bottom: 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-500); }
 .mtg-chip { gap: 6px; }
 .mtg-chip.is-active .tech-dot { box-shadow: 0 0 0 2px #fff; }
+
+/* ---------------- RUT del cliente ---------------- */
+.modal--top { z-index: 95; } /* el visor se abre encima del editor de facturas */
+.panel--rut.is-missing { border-style: dashed; border-color: var(--amber-300, #FCD34D); background: var(--amber-50, #FFFBEB); }
+.rut-empty { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.rut-empty strong { display: block; color: var(--ink-900); }
+.rut-empty p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--ink-600, var(--ink-500)); }
+.rut-empty__icon {
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #FEF3C7; color: #B45309;
+}
+.rut-empty__icon svg { width: 18px; height: 18px; }
+.rut-file {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 10px;
+  border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.rut-file:hover { border-color: var(--brand-400); background: var(--brand-50); }
+.rut-file__icon {
+  width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.rut-file__icon.is-pdf { background: #FEE2E2; color: #B91C1C; }
+.rut-file__icon.is-img { background: var(--brand-50); color: var(--brand-700); }
+.rut-file__icon svg { width: 18px; height: 18px; }
+.rut-file__main { flex: 1; min-width: 0; }
+.rut-file__name { font-weight: 700; color: var(--ink-900); font-size: var(--fs-md); }
+.rut-file__meta { font-size: var(--fs-xs); color: var(--ink-500); margin-top: 2px; }
+.rut-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+.rut-chip {
+  display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+  padding: 1px 8px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; line-height: 1.6;
+  border: 1px solid transparent; white-space: nowrap; font-family: inherit;
+}
+.rut-chip svg { width: 12px; height: 12px; }
+.rut-chip.is-ok { background: #DCFCE7; color: #15803D; border-color: #BBF7D0; cursor: pointer; }
+.rut-chip.is-ok:hover { background: #BBF7D0; }
+.rut-chip.is-missing { background: #FEF3C7; color: #B45309; border-color: #FDE68A; }
+.acc-inv-rut { margin-top: 6px; min-height: 0; }
+
+.file-viewer { padding: 0 !important; min-height: 60vh; display: flex; }
+.file-viewer .doc-loading { margin: auto; }
+.file-viewer__frame { flex: 1; width: 100%; min-height: 72vh; border: 0; background: #fff; }
+.file-viewer__img { flex: 1; overflow: auto; text-align: center; padding: 16px; max-height: 76vh; }
+.file-viewer__img img { max-width: 100%; height: auto; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.35); }

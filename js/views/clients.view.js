@@ -30,6 +30,7 @@ const ClientsView = {
             <div class="record__name" title="${esc(c.company)}">${esc(c.company)}</div>
             <div class="record__sub">
               <span>NIT ${esc(c.nit || 'pendiente')}</span>
+              ${ClientDocsView.chip('client', c)}
               <span class="sep">·</span>
               <span class="truncate">${esc(c.contactPerson || '')}</span>
               ${UI.contactLinks(c)}

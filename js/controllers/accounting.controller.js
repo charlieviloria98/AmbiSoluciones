@@ -147,6 +147,8 @@ const Billing = (() => {
   function pickClient(value) {
     const [type, ...rest] = String(value || '').split(':');
     const id = rest.join(':');
+    const rutBox = document.getElementById('accInvRut');
+    if (rutBox) { rutBox.innerHTML = id ? BillingView.rutChip(id) : ''; UI.refreshIcons(); }
     if (!id) { editing.clientId = ''; return; }
     const ref = Accounting.findClient(id);
     if (!ref) return;

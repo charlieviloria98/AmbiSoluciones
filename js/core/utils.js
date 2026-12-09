@@ -221,6 +221,14 @@ const Utils = (() => {
     return /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
   }
 
+  // Tamaño de archivo legible: 512 B, 84 KB, 1,2 MB
+  function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+  }
+
   // ---------- Varios ----------
   function debounce(fn, wait = 160) {
     let t = null;
@@ -259,7 +267,7 @@ const Utils = (() => {
     parseMoney, formatMoney, formatMoneyShort,
     toISODate, todayISO, parseISODate, daysFromToday, formatTime12h, to24h,
     formatDateLong, formatDateShort, relativeDayLabel, dayParts, formatTimestamp, formatTodayLong, greeting,
-    uid, nowISO, clone, servicesOf, safeDataImage, debounce, downloadText, exportCsv
+    uid, nowISO, clone, servicesOf, safeDataImage, formatBytes, debounce, downloadText, exportCsv
   };
 })();
 

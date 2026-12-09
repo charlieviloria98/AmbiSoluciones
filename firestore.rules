@@ -147,6 +147,24 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // ---------------- Documentos de clientes (RUT) ----------------
+    // Un archivo por documento (PDF o imagen). Gerencia y administración los gestionan;
+    // el contador los consulta para facturar. El técnico no tiene acceso.
+    match /client_files/{id} {
+      allow read: if hasRole(['admin', 'gerente', 'contador']);
+      allow create: if isStaff()
+        && request.resource.data.id == id && id.matches('^[A-Za-z0-9_-]{1,40}$')
+        && request.resource.data.kind in ['rut']
+        && request.resource.data.entityType in ['client', 'finished-client']
+        && request.resource.data.uploadedBy == request.auth.uid
+        && smallString(request.resource.data.name, 200)
+        && request.resource.data.dataUrl is string && request.resource.data.dataUrl.size() < 1000000
+        && (request.resource.data.dataUrl.matches('^data:application/pdf;base64,[A-Za-z0-9+/=]+$')
+            || isImage(request.resource.data.dataUrl));
+      allow delete: if isStaff();
+      allow update: if false; // para reemplazar se sube uno nuevo
+    }
+
     // ---------------- Reuniones internas (todos los roles) ----------------
     // Cualquiera crea reuniones como organizador. Administración y gerencia ven todas;
     // los demás, solo aquellas en las que participan.

@@ -243,6 +243,7 @@ const DrawerView = (() => {
                 ${c.quoteData ? `<button class="btn btn--sm" style="justify-content:flex-start" onclick="QuotePdf.openQuote('client', '${esc(c.id)}')">${UI.icon('file-text')}<span>Cotización aceptada</span></button>` : ''}
               </div>
             </div>
+            ${ClientDocsView.panel('client', c)}
             <div class="panel">
               <div class="panel__title">${UI.icon('receipt')}Datos comerciales y facturación</div>
               <div class="form-grid">
@@ -308,6 +309,7 @@ const DrawerView = (() => {
                 ${fc.quoteData ? `<button class="btn btn--sm" style="justify-content:flex-start" onclick="QuotePdf.openQuote('finished-client', '${esc(fc.id)}')">${UI.icon('file-text')}<span>Cotización</span></button>` : ''}
               </div>
             </div>
+            ${ClientDocsView.panel('finished-client', fc)}
           </div>
         </div>
       </div>

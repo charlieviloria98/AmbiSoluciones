@@ -97,6 +97,7 @@ const App = (() => {
       if (modal) {
         if (modal.id === 'confirmModal') UI.resolveConfirm(null);
         else if (modal.id === 'documentModal') QuotePdf.close();
+        else if (modal.id === 'fileViewerModal') Rut.close();
         else if (modal.id !== 'quoteEditorModal') UI.closeModal(modal.id);
         return;
       }
@@ -114,6 +115,7 @@ const App = (() => {
         if (e.target !== m) return;
         if (m.id === 'confirmModal') UI.resolveConfirm(null);
         else if (m.id === 'documentModal') QuotePdf.close();
+        else if (m.id === 'fileViewerModal') Rut.close();
         else if (m.id !== 'quoteEditorModal') UI.closeModal(m.id); // el editor no se cierra por accidente
       });
     });

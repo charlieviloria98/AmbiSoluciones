@@ -304,7 +304,7 @@ const BillingView = {
     if (!list.length) return '';
     const rows = list.map(g => `
       <tr>
-        <td><strong>${esc(g.company)}</strong>${g.ref ? '' : '<div class="acc-sub">Cliente no encontrado en el CRM</div>'}</td>
+        <td><strong>${esc(g.company)}</strong>${g.ref ? `<div class="acc-sub">${ClientDocsView.chip(g.ref.type, g.ref.entity)}</div>` : '<div class="acc-sub">Cliente no encontrado en el CRM</div>'}</td>
         <td>${g.workOrders.length ? g.workOrders.slice(0, 3).map(w => `<span class="service-tag" title="${esc(w.technicianName || '')}">${esc(WorkOrderModel.code(w))} · ${esc(Utils.formatDateShort(Accounting.woDate(w)))}</span>`).join(' ') + (g.workOrders.length > 3 ? ` <span class="service-tag">+${g.workOrders.length - 3}</span>` : '') : '<span class="acc-sub">Sin visitas registradas</span>'}</td>
         <td>${g.flagged ? UI.badge('Por facturar', 'purple') : UI.badge('Visitas completadas', 'blue')}</td>
         <td class="r acc-num">${g.estimate ? AccUI.m(g.estimate) : '<span class="acc-sub">Sin valor</span>'}</td>
@@ -339,7 +339,7 @@ const BillingView = {
     const rows = list.map(i => `
       <tr class="${i.status === 'anulada' ? 'acc-row--void' : ''}">
         <td><strong>${esc(i.number || 'Borrador')}</strong><div class="acc-sub">${esc(i.clientType === 'finished-client' ? 'Cliente finalizado' : 'Cliente')}</div></td>
-        <td><strong>${esc(i.company)}</strong><div class="acc-sub">NIT ${esc(i.nit || 'pendiente')}</div></td>
+        <td><strong>${esc(i.company)}</strong><div class="acc-sub">NIT ${esc(i.nit || 'pendiente')} ${this.rutChip(i.clientId)}</div></td>
         <td>${esc(Utils.formatDateShort(i.issueDate))}</td>
         <td>${esc(Utils.formatDateShort(i.dueDate))}</td>
         <td class="r acc-num">${AccUI.m(i.total)}</td>
@@ -388,6 +388,12 @@ const BillingView = {
       </tr>`;
   },
 
+  // RUT del cliente vinculado a la factura (abre el documento)
+  rutChip(clientId) {
+    const ref = Accounting.findClient(clientId);
+    return ref ? ClientDocsView.chip(ref.type, ref.entity) : '';
+  },
+
   clientOptions(selectedId) {
     const opt = (c, type) => `<option value="${esc(type + ':' + c.id)}" ${c.id === selectedId ? 'selected' : ''}>${esc(c.company)}${c.nit ? ' · NIT ' + esc(c.nit) : ''}</option>`;
     return `<option value="">— Seleccionar cliente (opcional) —</option>
@@ -403,7 +409,8 @@ const BillingView = {
         <div class="qe-section__head"><div class="qe-section__title"><span class="qe-step">1</span>Cliente y fechas</div></div>
         <div class="form-grid form-grid--3">
           <div class="field span-2"><label for="accInvClient">Cliente del CRM</label>
-            <select id="accInvClient" onchange="Billing.pickClient(this.value)">${this.clientOptions(inv.clientId)}</select></div>
+            <select id="accInvClient" onchange="Billing.pickClient(this.value)">${this.clientOptions(inv.clientId)}</select>
+            <div class="acc-inv-rut" id="accInvRut">${this.rutChip(inv.clientId)}</div></div>
           <div class="field"><label for="accInvNit">NIT / C.C.</label><input id="accInvNit" type="text" value="${esc(inv.nit || '')}"></div>
           <div class="field span-2"><label for="accInvCompany">Razón social <span class="req">*</span></label><input id="accInvCompany" type="text" value="${esc(inv.company || '')}"></div>
           <div class="field"><label for="accInvEmail">Correo</label><input id="accInvEmail" type="email" value="${esc(inv.email || '')}"></div>

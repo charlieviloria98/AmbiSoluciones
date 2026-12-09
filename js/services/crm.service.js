@@ -82,7 +82,8 @@ const CrmService = (() => {
       nextAction: 'Cliente recurrente: preparar nueva propuesta',
       estimatedValue: fc.contractedValue || 'Por definir',
       notes: `Cliente recurrente (${fc.completionDate || 'servicio anterior'}). Notas previas: ${fc.notes || 'ninguna'}`,
-      appointmentsHistory: fc.appointmentsHistory || []
+      appointmentsHistory: fc.appointmentsHistory || [],
+      rut: fc.rut || null // si vuelve a ser cliente, conserva su RUT
     });
     FinishedClientModel.remove(finishedId);
     return prospect;
@@ -115,6 +116,7 @@ const CrmService = (() => {
     const model = modelFor(type);
     if (!model) return null;
     const removed = model.remove(id);
+    if (removed) ClientDocs.purge(removed);
     const entityType = type === 'finished-client' ? null : type;
     if (entityType) {
       cancelOpenWorkOrders(w => w.entityType === entityType && w.entityId === id, 'Registro eliminado');

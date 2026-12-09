@@ -62,6 +62,7 @@ const Trash = (() => {
       actions: [{ value: 'ok', label: 'Eliminar definitivamente', variant: 'danger', icon: 'trash-2' }]
     });
     if (!ok) return;
+    ClientDocs.purge(item.entityData);
     TrashModel.remove(trashId);
     UI.toast(`"${item.company}" se eliminó definitivamente.`);
   }
@@ -78,6 +79,7 @@ const Trash = (() => {
       actions: [{ value: 'ok', label: 'Vaciar papelera', variant: 'danger', icon: 'trash' }]
     });
     if (!ok) return;
+    TrashModel.all().forEach(item => ClientDocs.purge(item.entityData));
     TrashModel.clear();
     UI.toast('Papelera vaciada.');
   }
