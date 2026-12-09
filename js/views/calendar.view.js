@@ -1,8 +1,8 @@
 /**
  * VISTA · CALENDARIO (semana y mes)
- * Muestra los espacios ocupados: cada cita/visita se pinta con el color del técnico
- * asignado (gris = reunión sin técnico). Lo usan la gerencia/administración
- * (todas las citas) y el técnico (solo sus órdenes de servicio).
+ * Muestra los espacios ocupados: visitas (color del técnico), citas con clientes
+ * (color de quien las agendó) y reuniones internas (color del organizador).
+ * Lo usan la gerencia/administración (todo el equipo) y cada persona en "Mi calendario".
  */
 const CalendarView = (() => {
   const HOUR_START = 6;
@@ -37,7 +37,8 @@ const CalendarView = (() => {
 
   // ---------------- Cabecera y controles ----------------
   function toolbar({ view, date, techFilter, showTechFilter }) {
-    const techs = UserModel.technicians();
+    const people = UserModel.activeUsers();
+    const groups = Object.keys(AppConfig.roles).map(role => ({ role, list: people.filter(u => u.role === role) })).filter(g => g.list.length);
     return `
       <div class="cal-toolbar">
         <div class="cal-toolbar__nav">
@@ -48,10 +49,10 @@ const CalendarView = (() => {
         </div>
         <div class="toolbar__group">
           ${showTechFilter ? `
-            <select class="input input--sm" style="width:auto" onchange="CalendarCtrl.setTech(this.value)" aria-label="Filtrar por técnico">
-              <option value="">Todos los técnicos</option>
-              <option value="__none" ${techFilter === '__none' ? 'selected' : ''}>Sin técnico (reuniones)</option>
-              ${techs.map(t => `<option value="${esc(t.id)}" ${techFilter === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
+            <select class="input input--sm" style="width:auto" onchange="CalendarCtrl.setTech(this.value)" aria-label="Filtrar por persona">
+              <option value="">Todo el equipo</option>
+              ${groups.map(g => `<optgroup label="${esc(AppConfig.roles[g.role].label)}">${g.list.map(u => `<option value="${esc(u.id)}" ${techFilter === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</optgroup>`).join('')}
+              <option value="__none" ${techFilter === '__none' ? 'selected' : ''}>Sin responsable</option>
             </select>` : ''}
           <div class="segmented" role="tablist" aria-label="Vista del calendario">
             <button class="segmented__btn ${view === 'week' ? 'is-active' : ''}" onclick="CalendarCtrl.setView('week')">${UI.icon('columns-3')}<span>Semana</span></button>
@@ -139,11 +140,11 @@ const CalendarView = (() => {
     const h = Math.max(22, ((iv.end - iv.start) / 60) * PX_PER_HOUR - 2);
     const width = 100 / lanes;
     return `
-      <button type="button" class="cal-block ${ev.done ? 'is-done' : ''} ${ev.cancelled ? 'is-cancelled' : ''}"
+      <button type="button" class="cal-block ${ev.meeting ? 'cal-block--meeting' : ''} ${ev.done ? 'is-done' : ''} ${ev.cancelled ? 'is-cancelled' : ''}"
         style="top:${top}px; height:${h}px; left:calc(${lane * width}% + 2px); width:calc(${width}% - 4px); --c:${esc(ev.color)}"
         onclick="event.stopPropagation(); CalendarCtrl.openEvent('${esc(ev.kind)}', '${esc(ev.id)}')"
         title="${esc(`${ev.title} · ${Availability.fromMinutes(iv.start)}–${Availability.fromMinutes(iv.end)}${ev.techName ? ' · ' + ev.techName : ''}`)}">
-        <span class="cal-block__time">${esc(Utils.formatTime12h(Availability.fromMinutes(iv.start)))}</span>
+        <span class="cal-block__time">${ev.meeting ? UI.icon('users-round', 'class="cal-block__icon"') : ''}${esc(Utils.formatTime12h(Availability.fromMinutes(iv.start)))}</span>
         <span class="cal-block__title">${esc(ev.title)}</span>
         ${h > 44 && ev.subtitle ? `<span class="cal-block__sub">${esc(ev.subtitle)}</span>` : ''}
       </button>`;
@@ -169,7 +170,7 @@ const CalendarView = (() => {
               ${canCreate ? `ondblclick="CalendarCtrl.createAt(null, '${iso}')"` : ''}>
               <div class="cal-month__num">${d.getDate()}</div>
               ${list.slice(0, 4).map(ev => `
-                <button type="button" class="cal-chip ${ev.done ? 'is-done' : ''}" style="--c:${esc(ev.color)}" onclick="CalendarCtrl.openEvent('${esc(ev.kind)}', '${esc(ev.id)}')" title="${esc(ev.title + (ev.techName ? ' · ' + ev.techName : ''))}">
+                <button type="button" class="cal-chip ${ev.meeting ? 'cal-chip--meeting' : ''} ${ev.done ? 'is-done' : ''}" style="--c:${esc(ev.color)}" onclick="CalendarCtrl.openEvent('${esc(ev.kind)}', '${esc(ev.id)}')" title="${esc(ev.title + (ev.techName ? ' · ' + ev.techName : ''))}">
                   <b>${esc(Utils.formatTime12h(ev.start).replace(':00', ''))}</b>${esc(ev.title)}
                 </button>`).join('')}
               ${list.length > 4 ? `<button type="button" class="cal-more" onclick="CalendarCtrl.goDay('${iso}')">+${list.length - 4} más</button>` : ''}
@@ -178,29 +179,37 @@ const CalendarView = (() => {
       </div>`;
   }
 
-  // ---------------- Leyenda de técnicos (color y disponibilidad) ----------------
+  // ---------------- Leyenda del equipo (color y disponibilidad) ----------------
   function legend({ canManage, techFilter }) {
-    const techs = UserModel.technicians();
+    const people = UserModel.activeUsers();
+    const today = Utils.todayISO();
+    const groups = Object.keys(AppConfig.roles).map(role => ({ role, list: people.filter(u => u.role === role) })).filter(g => g.list.length);
+    const item = u => {
+      const busy = Availability.busyFor(u.id, today).length;
+      // La gerencia no cambia el color de los administradores (solo el administrador)
+      const editable = canManage && (Session.is('admin') || u.role !== 'admin');
+      return `
+        <div class="cal-legend__item ${techFilter === u.id ? 'is-active' : ''}">
+          <button type="button" class="cal-legend__main" onclick="CalendarCtrl.setTech('${techFilter === u.id ? '' : esc(u.id)}')">
+            <span class="tech-dot tech-dot--lg" style="background:${esc(UserModel.colorOf(u.id))}"></span>
+            <span><b>${esc(u.name)}</b>${u.role === 'tecnico' ? `<small>${esc(Availability.describe(u.availability))}</small>` : ''}<small>${busy ? `${busy} actividad(es) hoy` : 'Libre hoy'}</small></span>
+          </button>
+          ${editable ? `<button type="button" class="icon-btn icon-btn--sm" onclick="CalendarCtrl.editTechnician('${esc(u.id)}')" data-tip="Color y disponibilidad">${UI.icon('palette')}</button>` : ''}
+        </div>`;
+    };
     return `
       <aside class="cal-legend card">
         <div class="card__head">
-          <div><h3 class="card__title">${UI.icon('users-round')}Técnicos</h3><p class="card__desc">Color y disponibilidad laboral</p></div>
+          <div><h3 class="card__title">${UI.icon('users-round')}Equipo</h3><p class="card__desc">Cada color es una persona. Haz clic para ver solo su agenda.</p></div>
         </div>
         <div class="card__body">
-          ${techs.length ? techs.map(t => {
-            const today = Utils.todayISO();
-            const busy = Availability.busyFor(t.id, today).length;
-            return `
-              <div class="cal-legend__item ${techFilter === t.id ? 'is-active' : ''}">
-                <button type="button" class="cal-legend__main" onclick="CalendarCtrl.setTech('${techFilter === t.id ? '' : esc(t.id)}')">
-                  <span class="tech-dot tech-dot--lg" style="background:${esc(UserModel.colorOf(t.id))}"></span>
-                  <span><b>${esc(t.name)}</b><small>${esc(Availability.describe(t.availability))}</small><small>${busy} visita(s) hoy</small></span>
-                </button>
-                ${canManage ? `<button type="button" class="icon-btn icon-btn--sm" onclick="CalendarCtrl.editTechnician('${esc(t.id)}')" data-tip="Color y disponibilidad">${UI.icon('palette')}</button>` : ''}
-              </div>`;
-          }).join('') : UI.emptyState({ icon: 'user-x', title: 'Sin técnicos', text: 'El administrador crea los técnicos en Usuarios y roles.', compact: true })}
+          ${groups.length ? groups.map(g => `<div class="cal-legend__group">${esc(AppConfig.roles[g.role].label)}</div>${g.list.map(item).join('')}`).join('')
+            : UI.emptyState({ icon: 'user-x', title: 'Sin equipo', text: 'El administrador crea los usuarios en Usuarios y roles.', compact: true })}
           <div class="cal-legend__item cal-legend__item--static">
-            <span class="tech-dot tech-dot--lg" style="background:#9CA3AF"></span><span><b>Sin técnico</b><small>Reuniones comerciales</small></span>
+            <span class="tech-dot tech-dot--lg" style="background:#9CA3AF"></span><span><b>Sin responsable</b><small>Citas antiguas sin persona asignada</small></span>
+          </div>
+          <div class="cal-legend__item cal-legend__item--static">
+            <span class="cal-legend__sample cal-legend__sample--meeting"></span><span><b>Reunión interna</b><small>Borde punteado, color del organizador</small></span>
           </div>
         </div>
       </aside>`;

@@ -201,6 +201,8 @@ const CrmService = (() => {
       address: entity.address || '',
       technicianId,
       technicianName,
+      ownerId: data.ownerId || Session.uid() || '',
+      ownerName: data.ownerName || (Session.current() || {}).name || '',
       durationMin,
       end
     });

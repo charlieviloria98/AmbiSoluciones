@@ -59,12 +59,13 @@ service cloud.firestore {
             && request.resource.data.id == uid);
 
       // Administrador: todo (pero no puede quitarse a sí mismo el rol ni desactivarse)
-      // Gerente: solo color y disponibilidad de los técnicos
+      // Gerente: solo color y disponibilidad del equipo (no de administradores)
       allow update: if (isAdmin() && validRole(request.resource.data.role)
             && request.resource.data.id == resource.data.id
             && (uid != request.auth.uid || (request.resource.data.role == 'admin' && request.resource.data.active == true)))
-        || (hasRole(['gerente']) && resource.data.role == 'tecnico'
-            && changed().hasOnly(['color', 'availability', 'updatedAt']));
+        || (hasRole(['gerente']) && resource.data.role != 'admin'
+            && changed().hasOnly(['color', 'availability', 'updatedAt'])
+            && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9A-Fa-f]{6}$'))));
       allow delete: if false; // se desactiva, nunca se borra
     }
 
@@ -144,6 +145,40 @@ service cloud.firestore {
             && orderOf(resource.data.workOrderId).technicianId == request.auth.uid
             && orderOf(resource.data.workOrderId).status == 'en_progreso');
       allow update: if false;
+    }
+
+    // ---------------- Reuniones internas (todos los roles) ----------------
+    // Cualquiera crea reuniones como organizador. Administración y gerencia ven todas;
+    // los demás, solo aquellas en las que participan.
+    match /meetings/{id} {
+      function validMeeting(d) {
+        return d.keys().hasOnly(['id', 'title', 'date', 'start', 'end', 'durationMin', 'location', 'notes',
+            'organizerId', 'organizerName', 'color', 'participants', 'participantNames', 'createdAt', 'updatedAt'])
+          && d.id == id && id.matches('^[A-Za-z0-9_-]{1,40}$')
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 140
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.start is string && d.start.matches('^[0-9]{2}:[0-9]{2}$')
+          && d.participants is list && d.participants.size() >= 1 && d.participants.size() <= 40
+          && d.organizerId in d.participants
+          && (!('participantNames' in d) || (d.participantNames is list && d.participantNames.size() <= 40))
+          && (!('location' in d) || smallString(d.location, 300))
+          && (!('notes' in d) || smallString(d.notes, 2000))
+          && (!('organizerName' in d) || smallString(d.organizerName, 120))
+          && (!('end' in d) || (d.end is string && d.end.matches('^([0-9]{2}:[0-9]{2})?$')))
+          && (!('color' in d) || (d.color is string && d.color.matches('^#[0-9A-Fa-f]{6}$')))
+          && (!('durationMin' in d) || (d.durationMin is int && d.durationMin > 0 && d.durationMin <= 1440));
+      }
+      allow read: if isStaff() || (isActive() && request.auth.uid in resource.data.participants);
+      // El técnico no ve al equipo: solo puede crear reuniones consigo mismo (evita invitaciones masivas)
+      allow create: if isActive()
+        && request.resource.data.organizerId == request.auth.uid
+        && (!isTech() || request.resource.data.participants == [request.auth.uid])
+        && validMeeting(request.resource.data);
+      allow update: if isActive()
+        && (isStaff() || resource.data.organizerId == request.auth.uid)
+        && request.resource.data.organizerId == resource.data.organizerId
+        && validMeeting(request.resource.data);
+      allow delete: if isStaff() || (isActive() && resource.data.organizerId == request.auth.uid);
     }
 
     // ---------------- Contabilidad (contador y administración) ----------------

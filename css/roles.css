@@ -409,3 +409,40 @@ body.is-auth .app { display: none; }
   .auth__card { padding: 24px 20px; }
   .role-cards { grid-template-columns: 1fr; }
 }
+
+/* ------------------------------ Reuniones en el calendario ------------------------------ */
+.cal-block--meeting {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 14%, #fff) 0 8px, color-mix(in srgb, var(--c) 8%, #fff) 8px 16px);
+  border-left-style: dashed;
+}
+.cal-block__icon { width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; }
+.cal-block__time { display: inline-flex; align-items: center; }
+.cal-chip--meeting { border-left-style: dashed; font-style: italic; }
+.cal-legend__group {
+  margin: 10px 8px 2px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--ink-400);
+}
+.cal-legend__group:first-child { margin-top: 0; }
+.cal-legend__sample { width: 14px; height: 14px; flex-shrink: 0; border-radius: 4px; }
+.cal-legend__sample--meeting { border: 2px dashed var(--ink-400); background: var(--ink-50); }
+
+.cal-choice { display: flex; flex-direction: column; gap: 10px; }
+.cal-choice__opt {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
+  padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-lg);
+  background: var(--surface); cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.cal-choice__opt:hover { border-color: var(--brand-400); background: var(--brand-50); }
+.cal-choice__opt b { display: block; color: var(--ink-900); }
+.cal-choice__opt small { display: block; color: var(--ink-500); font-size: var(--fs-sm); margin-top: 2px; }
+.cal-choice__icon {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--brand-50); color: var(--brand-700);
+}
+.cal-choice__icon svg { width: 20px; height: 20px; }
+
+.mtg-group { margin-bottom: 8px; }
+.mtg-group small { display: block; margin-bottom: 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-500); }
+.mtg-chip { gap: 6px; }
+.mtg-chip.is-active .tech-dot { box-shadow: 0 0 0 2px #fff; }

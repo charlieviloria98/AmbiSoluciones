@@ -1,8 +1,8 @@
 /**
  * CONTROLADOR · CALENDARIO
- * Rutas: "schedule" (gerencia y administración: todas las citas y visitas) y
- * "my-calendar" (técnico: solo sus órdenes de servicio).
- * Gerencia y administración gestionan el color y la disponibilidad de cada técnico.
+ * Rutas: "schedule" (gerencia y administración: visitas, citas y reuniones de todo el equipo) y
+ * "my-calendar" (técnico y contador: sus visitas y las reuniones en las que participan).
+ * Cada persona tiene su color. Gerencia y administración gestionan colores y disponibilidad.
  */
 const CalendarCtrl = (() => {
   const state = {
@@ -19,6 +19,27 @@ const CalendarCtrl = (() => {
   }
 
   // ---------------- Eventos a pintar ----------------
+  function fromMeeting(m) {
+    const others = Math.max(0, (m.participants || []).length - 1);
+    return {
+      kind: 'mtg',
+      id: m.id,
+      date: m.date,
+      start: m.start,
+      end: m.end || '',
+      durationMin: m.durationMin,
+      title: m.title,
+      subtitle: `Reunión · ${m.organizerName || ''}${others ? ` + ${others}` : ''}`,
+      techId: m.organizerId,
+      techName: m.organizerName || '',
+      people: m.participants || [],
+      // El color se guarda en la reunión: el técnico no puede leer el perfil del organizador
+      color: UserModel.get(m.organizerId) ? UserModel.colorOf(m.organizerId) : m.color || UserModel.colorOf(m.organizerId),
+      meeting: true,
+      done: false
+    };
+  }
+
   function staffEvents(techFilter) {
     const events = [];
     const linkedApts = new Set();
@@ -29,6 +50,8 @@ const CalendarCtrl = (() => {
     });
     AppointmentModel.all().forEach(a => {
       if (linkedApts.has(a.id)) return;
+      // Sin técnico: se pinta con el color de quien la agendó (reunión comercial)
+      const who = a.technicianId || a.ownerId || '';
       events.push({
         kind: 'apt',
         id: a.id,
@@ -37,14 +60,16 @@ const CalendarCtrl = (() => {
         end: a.end || '',
         durationMin: a.durationMin,
         title: a.company,
-        subtitle: a.meetingType || '',
-        techId: a.technicianId || '',
-        techName: a.technicianName || '',
-        color: UserModel.colorOf(a.technicianId || ''),
+        subtitle: `${a.meetingType || ''}${!a.technicianId && a.ownerName ? ' · ' + a.ownerName : ''}`,
+        techId: who,
+        techName: a.technicianName || a.ownerName || '',
+        people: who ? [who] : [],
+        color: UserModel.colorOf(who),
         done: false
       });
     });
-    return events.filter(ev => !techFilter || (techFilter === '__none' ? !ev.techId : ev.techId === techFilter));
+    MeetingModel.all().forEach(m => events.push(fromMeeting(m)));
+    return events.filter(ev => !techFilter || (techFilter === '__none' ? !(ev.people || []).length : (ev.people || []).includes(techFilter)));
   }
 
   function fromWorkOrder(w) {
@@ -59,13 +84,17 @@ const CalendarCtrl = (() => {
       subtitle: `${w.technicianName || ''} · ${WorkOrderModel.statusConfig(w.status).label}`,
       techId: w.technicianId,
       techName: w.technicianName,
+      people: [w.technicianId],
       color: UserModel.colorOf(w.technicianId),
       done: w.status === 'completada'
     };
   }
 
-  function techEvents() {
-    return WorkOrderModel.forTechnician(Session.uid()).filter(w => w.status !== 'cancelada').map(fromWorkOrder);
+  // Calendario personal: sus órdenes de servicio (técnico) y sus reuniones
+  function personalEvents() {
+    const uid = Session.uid();
+    const orders = Session.is('tecnico') ? WorkOrderModel.forTechnician(uid).filter(w => w.status !== 'cancelada').map(fromWorkOrder) : [];
+    return [...orders, ...MeetingModel.forUser(uid).map(fromMeeting)];
   }
 
   // ---------------- Render ----------------
@@ -75,17 +104,20 @@ const CalendarCtrl = (() => {
     const root = document.getElementById(`root-${r}`);
     if (!root) return;
     const isTech = r === 'my-calendar';
-    const events = isTech ? techEvents() : staffEvents(st.tech);
+    const events = isTech ? personalEvents() : staffEvents(st.tech);
     const opts = {
       date: st.date,
-      canCreate: !isTech && Session.can('calendar'),
+      canCreate: true,
       availabilityFor: isTech ? (Session.current() || {}).availability || null : st.tech && st.tech !== '__none' ? UserModel.availabilityOf(st.tech) : null
     };
     const calendar = st.view === 'month' ? CalendarView.month(events, opts) : CalendarView.week(events, opts);
+    const meetingBtn = `<button class="btn ${isTech ? 'btn--primary' : ''}" onclick="Meetings.openCreate()">${UI.icon('users-round')}<span>Nueva reunión</span></button>`;
     const head = isTech
-      ? pageHead('Mi calendario', 'Tus visitas asignadas. Las horas sombreadas están fuera de tu disponibilidad.', 'calendar-range', '')
-      : pageHead('Calendario', 'Espacios ocupados por técnico. Haz clic en un espacio libre para agendar; cada color corresponde a un técnico.', 'calendar-range',
-        `<button class="btn btn--primary" onclick="Agenda.openCreate('client')">${UI.icon('calendar-plus')}<span>Agendar visita</span></button>`);
+      ? pageHead('Mi calendario', Session.is('tecnico')
+        ? 'Tus visitas asignadas y tus reuniones. Haz clic en un espacio libre para agendar una reunión.'
+        : 'Tus reuniones. Haz clic en un espacio libre para agendar una reunión e invitar al equipo.', 'calendar-range', meetingBtn)
+      : pageHead('Calendario', 'Visitas, citas y reuniones de todo el equipo. Cada color corresponde a una persona; haz clic en un espacio libre para agendar.', 'calendar-range',
+        `${meetingBtn}<button class="btn btn--primary" onclick="Agenda.openCreate('client')">${UI.icon('calendar-plus')}<span>Agendar visita</span></button>`);
 
     root.innerHTML = `
       ${head}
@@ -128,19 +160,45 @@ const CalendarCtrl = (() => {
   }
 
   // Clic en un espacio libre de la semana → agendar a esa hora
+  // Gerencia y administración eligen entre visita/cita con cliente y reunión interna; los demás, reunión.
   function createAt(e, iso) {
-    if (!Session.can('calendar')) return;
     let time = '08:00';
     if (e && e.currentTarget) {
       const rect = e.currentTarget.getBoundingClientRect();
       const minutes = CalendarView.HOUR_START * 60 + ((e.clientY - rect.top) / CalendarView.PX_PER_HOUR) * 60;
       time = Availability.fromMinutes(Math.max(0, Math.min(23 * 60 + 30, Math.floor(minutes / 30) * 30)));
     }
-    const tech = state.schedule.tech && state.schedule.tech !== '__none' ? state.schedule.tech : '';
-    Agenda.openAt(iso, time, tech);
+    if (!Session.can('calendar')) {
+      Meetings.openCreate({ date: iso, time });
+      return;
+    }
+    const person = state.schedule.tech && state.schedule.tech !== '__none' ? state.schedule.tech : '';
+    const tech = person && (UserModel.get(person) || {}).role === 'tecnico' ? person : '';
+    UI.mountModal({
+      id: 'calendarChooser',
+      icon: 'calendar-plus',
+      title: '¿Qué quieres agendar?',
+      subtitle: `${Utils.formatDateLong(iso)} · ${Utils.formatTime12h(time)}`,
+      body: `
+        <div class="cal-choice">
+          <button type="button" class="cal-choice__opt" onclick="UI.closeModal('calendarChooser'); Agenda.openAt('${iso}', '${time}', '${esc(tech)}')">
+            <span class="cal-choice__icon">${UI.icon('building-2')}</span>
+            <span><b>Visita o cita con cliente</b><small>Visita técnica con orden de servicio o reunión con un prospecto o cliente</small></span>
+          </button>
+          <button type="button" class="cal-choice__opt" onclick="UI.closeModal('calendarChooser'); Meetings.openCreate({ date: '${iso}', time: '${time}' })">
+            <span class="cal-choice__icon">${UI.icon('users-round')}</span>
+            <span><b>Reunión interna</b><small>Con personas del equipo: gerencia, contabilidad o técnicos</small></span>
+          </button>
+        </div>`,
+      foot: `<button type="button" class="btn" data-close-modal>Cancelar</button>`
+    });
   }
 
   function openEvent(kind, id) {
+    if (kind === 'mtg') {
+      Meetings.open(id);
+      return;
+    }
     if (kind === 'wo') {
       WorkOrders.open(id);
       return;
@@ -159,7 +217,7 @@ const CalendarCtrl = (() => {
     UI.mountModal({
       id: 'techAvailabilityModal',
       icon: 'palette',
-      title: `Técnico · ${t.name}`,
+      title: `${Session.roleLabel(t.role)} · ${t.name}`,
       subtitle: 'Color en el calendario y disponibilidad laboral.',
       body: `
         <div class="field"><span class="field__label">Color en el calendario</span>
@@ -199,7 +257,7 @@ const CalendarCtrl = (() => {
       availability: { days, start, end, notes: Forms.value('techAvNotes') }
     });
     UI.closeModal('techAvailabilityModal');
-    UI.toast('Disponibilidad del técnico actualizada.');
+    UI.toast('Color y disponibilidad actualizados.');
   }
 
   function init() {

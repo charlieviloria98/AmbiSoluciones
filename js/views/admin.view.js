@@ -102,12 +102,12 @@ const AdminView = {
               <span class="field__hint">Compártela con el usuario; podrá cambiarla con "¿Olvidaste tu contraseña?".</span></div>` : `
             <div class="field"><span class="field__label">Estado</span>
               <label class="check"><input type="checkbox" id="uActive" ${u.active ? 'checked' : ''} ${self ? 'disabled' : ''}><span>Puede iniciar sesión</span></label></div>`}
-          <div class="field span-2" id="uColorField" ${role === 'tecnico' ? '' : 'hidden'}>
+          <div class="field span-2" id="uColorField">
             <span class="field__label">Color en el calendario</span>
             <div class="color-picker" id="uColor">
               ${AppConfig.technicianColors.map(c => `<button type="button" class="color-swatch ${c === color ? 'is-selected' : ''}" style="background:${c}" data-color="${c}" onclick="CalendarCtrl.pickColor(this)" aria-label="Color ${c}"></button>`).join('')}
             </div>
-            <span class="field__hint">La disponibilidad (días y horario) se ajusta desde el Calendario.</span>
+            <span class="field__hint">Con este color se ven sus visitas, citas y reuniones. La disponibilidad se ajusta desde el Calendario.</span>
           </div>
         </div>
       </form>`;

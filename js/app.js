@@ -15,10 +15,10 @@ const App = (() => {
   function modelsForRole(role) {
     const commercial = [StatusModel, ProspectModel, ClientModel, FinishedClientModel, AppointmentModel, ServiceModel, TrashModel];
     switch (role) {
-      case 'admin': return [...commercial, UserModel, WorkOrderModel, ...accountingModels()];
-      case 'gerente': return [...commercial, UserModel, WorkOrderModel];
-      case 'contador': return [ClientModel, FinishedClientModel, UserModel, WorkOrderModel, ServiceModel, ...accountingModels()];
-      case 'tecnico': return [UserModel, WorkOrderModel];
+      case 'admin': return [...commercial, UserModel, WorkOrderModel, MeetingModel, ...accountingModels()];
+      case 'gerente': return [...commercial, UserModel, WorkOrderModel, MeetingModel];
+      case 'contador': return [ClientModel, FinishedClientModel, UserModel, WorkOrderModel, MeetingModel, ServiceModel, ...accountingModels()];
+      case 'tecnico': return [UserModel, WorkOrderModel, MeetingModel];
       default: return [];
     }
   }
@@ -35,10 +35,10 @@ const App = (() => {
     clients: ['clients', 'workOrders'],
     'finished-clients': ['finishedClients'],
     calendar: ['appointments', 'users'],
-    schedule: ['appointments', 'users', 'workOrders'],
+    schedule: ['appointments', 'users', 'workOrders', 'meetings'],
     'work-orders': ['workOrders', 'users'],
     'my-day': ['workOrders', 'settings'],
-    'my-calendar': ['workOrders', 'users'],
+    'my-calendar': ['workOrders', 'users', 'meetings'],
     'my-orders': ['workOrders'],
     users: ['users'],
     checklists: ['settings', 'services'],

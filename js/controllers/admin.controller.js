@@ -44,9 +44,10 @@ const Admin = (() => {
     if (u && Session.is('admin')) openModal(u);
   }
 
+  // Todos los roles tienen color en el calendario; se conserva el gancho del formulario
   function onRoleChange() {
     const field = document.getElementById('uColorField');
-    if (field) field.hidden = Forms.value('uRole') !== 'tecnico';
+    if (field) field.hidden = false;
   }
 
   function selectedColor() {
@@ -73,7 +74,7 @@ const Admin = (() => {
           patch.role = role;
           patch.active = document.getElementById('uActive').checked;
         }
-        if ((self ? UserModel.get(editingId).role : role) === 'tecnico') patch.color = selectedColor();
+        patch.color = selectedColor();
         UserModel.update(editingId, patch);
         UI.toast(`Usuario ${name} actualizado.`);
       } else {
@@ -86,7 +87,7 @@ const Admin = (() => {
         const now = Utils.nowISO();
         UserModel.add({
           id: uid, uid, name, email, phone, role, active: true,
-          color: role === 'tecnico' ? selectedColor() : '',
+          color: selectedColor(),
           availability: role === 'tecnico' ? { ...AppConfig.defaultAvailability } : null,
           createdBy: Session.uid(), createdAt: now
         });

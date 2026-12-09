@@ -32,7 +32,21 @@ const Notifications = (() => {
   }
 
   // ---------------- Eventos de calendario según el rol ----------------
+  // Reuniones internas en las que participa la persona (todos los roles)
+  function meetingItems() {
+    return MeetingModel.forUser(Session.uid()).map(m => ({
+      id: m.id, date: m.date, start: m.start, company: m.title,
+      what: `Reunión${m.organizerId === Session.uid() ? '' : ' · organiza ' + (m.organizerName || '')}`, where: m.location || '',
+      meeting: true,
+      open: () => Meetings.open(m.id)
+    }));
+  }
+
   function calendarItems() {
+    return [...roleItems(), ...meetingItems()];
+  }
+
+  function roleItems() {
     if (Session.is('tecnico')) {
       return WorkOrderModel.forTechnician(Session.uid())
         .filter(w => w.status === 'asignada' || w.status === 'en_progreso')
@@ -69,6 +83,7 @@ const Notifications = (() => {
       if (diff === null) return;
       const stamp = `${it.id}:${it.date}:${it.start || ''}`;
       if (diff < 0) {
+        if (it.meeting) return; // una reunión pasada no queda "vencida"
         list.push({ id: `overdue:${stamp}`, tone: 'red', icon: 'alert-circle', title: `Vencida: ${it.company}`, desc: `${it.what} · sin cerrar`, time: Utils.relativeDayLabel(it.date), run: it.open, order: 0 });
       } else if (diff <= SOON_DAYS) {
         list.push({

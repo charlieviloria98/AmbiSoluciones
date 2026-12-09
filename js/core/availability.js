@@ -66,10 +66,11 @@ const Availability = (() => {
   }
 
   /**
-   * Espacios ocupados de un técnico en una fecha: citas de agenda con ese técnico
-   * y órdenes de servicio activas (sin duplicar las que comparten cita).
+   * Espacios ocupados de una persona en una fecha: citas de agenda con ese técnico,
+   * órdenes de servicio activas (sin duplicar las que comparten cita) y reuniones internas
+   * en las que participa.
    */
-  function busyFor(technicianId, isoDate, { ignoreAppointmentId = null, ignoreWorkOrderId = null } = {}) {
+  function busyFor(technicianId, isoDate, { ignoreAppointmentId = null, ignoreWorkOrderId = null, ignoreMeetingId = null } = {}) {
     const busy = [];
     const seenApts = new Set();
     WorkOrderModel.filter(w => w.technicianId === technicianId && w.date === isoDate && w.status !== 'cancelada' && w.id !== ignoreWorkOrderId)
@@ -82,6 +83,11 @@ const Availability = (() => {
       .forEach(a => {
         const iv = interval(a);
         if (iv) busy.push({ ...iv, label: a.company, ref: a.id });
+      });
+    MeetingModel.filter(m => m.date === isoDate && m.id !== ignoreMeetingId && Array.isArray(m.participants) && m.participants.includes(technicianId))
+      .forEach(m => {
+        const iv = interval(m);
+        if (iv) busy.push({ ...iv, label: `Reunión: ${m.title}`, ref: m.id });
       });
     return busy.sort((x, y) => x.start - y.start);
   }
@@ -115,7 +121,7 @@ const Availability = (() => {
       else if (cand.start < cliWin.start || cand.end > cliWin.end) reasons.push(`Fuera del horario del cliente (${fromMinutes(cliWin.start)}–${fromMinutes(cliWin.end)}).`);
     }
     const clash = busyFor(technicianId, isoDate, { ignoreAppointmentId, ignoreWorkOrderId }).find(b => overlaps(b, cand));
-    if (clash) reasons.push(`Cruce con otra visita (${clash.label}, ${fromMinutes(clash.start)}–${fromMinutes(clash.end)}).`);
+    if (clash) reasons.push(`Cruce con otra actividad (${clash.label}, ${fromMinutes(clash.start)}–${fromMinutes(clash.end)}).`);
     return { ok: reasons.length === 0, reasons };
   }
 

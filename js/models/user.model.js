@@ -1,7 +1,7 @@
 /**
  * MODELO · USUARIOS DEL SISTEMA (perfil y rol; la cuenta vive en Firebase Authentication)
  * Campos: id (= uid), uid, name, email, phone, role ('admin'|'gerente'|'contador'|'tecnico'),
- * active, color (técnicos: color en el calendario), availability { days[], start, end },
+ * active, color (color de la persona en el calendario), availability { days[], start, end },
  * createdAt, updatedAt
  * No se guarda copia en localStorage (local: false); Firestore la mantiene en su caché.
  */
@@ -49,9 +49,9 @@ Object.assign(UserModel, {
     return Availability.normalize(u && u.availability);
   },
 
-  // Siguiente color libre de la paleta para un técnico nuevo
+  // Siguiente color libre de la paleta para una persona nueva
   nextColor() {
-    const used = new Set(this.technicians({ includeInactive: true }).map(t => t.color));
+    const used = new Set(this.all().map(u => u.color));
     return AppConfig.technicianColors.find(c => !used.has(c)) || AppConfig.technicianColors[this.count() % AppConfig.technicianColors.length];
   }
 });

@@ -29,7 +29,7 @@ const AppConfig = Object.freeze({
     schedule: { title: 'Calendario', icon: 'calendar-range', roles: ['admin', 'gerente'] },
     'work-orders': { title: 'Órdenes de servicio', icon: 'clipboard-check', roles: ['admin', 'gerente', 'contador'] },
     'my-day': { title: 'Trabajos del día', icon: 'sun', roles: ['tecnico'] },
-    'my-calendar': { title: 'Mi calendario', icon: 'calendar-range', roles: ['tecnico'] },
+    'my-calendar': { title: 'Mi calendario', icon: 'calendar-range', roles: ['tecnico', 'contador'] },
     'my-orders': { title: 'Mis asignaciones', icon: 'clipboard-list', roles: ['tecnico'] },
     accounting: { title: 'Resumen financiero', icon: 'calculator', roles: ['admin', 'contador'] },
     billing: { title: 'Facturación', icon: 'receipt', roles: ['admin', 'contador'] },

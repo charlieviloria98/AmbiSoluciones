@@ -7,8 +7,8 @@ CRM comercial, operativo y contable de **Ambisoluciones S.A.S.** (servicios ambi
 |---|---|
 | **Administrador** | Todo. Crea usuarios, asigna roles, activa o desactiva el acceso. |
 | **Gerencia** | Prospectos, clientes, agenda y calendario. Asigna visitas a los técnicos, define sus tareas, supervisa las órdenes, gestiona el color y la disponibilidad de cada técnico y la firma de la gerencia. |
-| **Contador** | Consulta clientes y trabajos realizados. Facturación, pagos a técnicos, libros y registros, estados financieros, impuestos, nómina y tesorería, sistema contable. |
-| **Técnico** | Trabajos del día, su calendario y sus asignaciones: lista de chequeo, fotos y evidencias, firma del cliente y acta PDF con las firmas del cliente, el técnico y la gerencia. **No ve precios ni costos.** |
+| **Contador** | Consulta clientes y trabajos realizados. Su calendario de reuniones. Facturación, pagos a técnicos, libros y registros, estados financieros, impuestos, nómina y tesorería, sistema contable. |
+| **Técnico** | Trabajos del día, su calendario (visitas y reuniones) y sus asignaciones: lista de chequeo, fotos y evidencias, firma del cliente y acta PDF con las firmas del cliente, el técnico y la gerencia. **No ve precios ni costos.** |
 
 Los permisos se aplican en `firestore.rules`: aunque alguien manipule la aplicación, Firestore solo entrega a cada rol lo que le corresponde.
 
@@ -29,7 +29,14 @@ Los permisos se aplican en `firestore.rules`: aunque alguien manipule la aplicac
 2. La visita ocupa su espacio en el **Calendario** con el color del técnico y genera una **orden de servicio**.
 3. El técnico la inicia, marca la lista de chequeo, sube fotos (hallazgos o evidencia), recoge la firma del cliente y descarga el **acta PDF**.
 4. La gerencia ve la visita completada y el cliente pasa a *Por facturar*; el contador la factura desde **Facturación**, lo que alimenta libros, estados financieros e impuestos.
-5. Las **notificaciones** avisan las visitas de hoy, mañana y los próximos días; al hacer clic se marcan como leídas. Antes de una visita aparece un recordatorio flotante que se cierra con un clic.
+5. Las **notificaciones** avisan las visitas y reuniones de hoy, mañana y los próximos días; al hacer clic se marcan como leídas. Antes de cada una aparece un recordatorio flotante que se cierra con un clic.
+
+### Reuniones en el calendario
+- **Todos los roles** pueden agendar reuniones internas con **Nueva reunión** o haciendo clic en un espacio libre del calendario (la gerencia y la administración eligen entre *visita o cita con cliente* y *reunión interna*).
+- La reunión aparece en el calendario del organizador y de sus invitados, con borde punteado y el **color de quien la organiza**. Cada persona del equipo tiene su color.
+- La gerencia y la administración ven las reuniones de todo el equipo y pueden filtrar por persona; el contador y el técnico ven solo las reuniones en las que participan.
+- Las reuniones ocupan el espacio de cada participante: el asistente de asignación no sugiere a un técnico en una hora en la que tiene reunión.
+- El técnico no ve la lista del equipo, así que sus reuniones quedan solo en su calendario; para reuniones con técnicos, la gerencia las crea y los invita.
 
 > Las facturas son pre-facturas o cuentas de cobro. La factura electrónica válida ante la DIAN se expide en el proveedor tecnológico autorizado. Los cálculos de nómina, impuestos y estados financieros son de apoyo y deben ser revisados por el contador público.
 
