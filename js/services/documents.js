@@ -10,6 +10,8 @@ const Documents = (() => {
   // Plantilla sugerida para una cotización según sus servicios
   function detectQuoteTemplate(entity) {
     const q = (entity && entity.quoteData) || {};
+    // La línea de la cotización (plagas, aseo, asesorías) define la plantilla
+    if (QuoteNumber.isLine(q.line)) return QuoteNumber.LINES[q.line].template;
     if (q.pdfTemplate === 'plagas' || q.pdfTemplate === 'aseo') return q.pdfTemplate;
     const text = Utils.normalize([
       ...Utils.servicesOf(entity),

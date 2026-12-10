@@ -22,7 +22,11 @@ const CrmService = (() => {
   }
 
   // ---------------- Ciclo comercial ----------------
-  function convertProspectToClient(prospectId) {
+  /**
+   * @param {string} prospectId
+   * @param {{sites?: Array}} [extra]  sedes de la empresa registradas al convertir
+   */
+  function convertProspectToClient(prospectId, extra = {}) {
     const p = ProspectModel.get(prospectId);
     if (!p) return null;
     const services = Utils.servicesOf(p);
@@ -37,6 +41,7 @@ const CrmService = (() => {
       address: p.address || '',
       lastServiceDate: 'Cotización aceptada · Coordinar visita técnica',
       notes: p.notes || 'Cliente proveniente del embudo comercial.',
+      sites: Array.isArray(extra.sites) ? ClientSites.normalizeAll(extra.sites, p.sites) : (p.sites || []),
       convertedFrom: p.id,
       convertedAt: Utils.nowISO(),
       createdAt: Utils.nowISO()

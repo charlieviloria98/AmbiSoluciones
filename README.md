@@ -25,11 +25,19 @@ Los permisos se aplican en `firestore.rules`: aunque alguien manipule la aplicac
 5. En **Configuración operativa** carga la firma de la gerencia y ajusta las listas de chequeo.
 
 ## Flujo de trabajo
-1. El prospecto se convierte en cliente → se abre el **asistente de asignación**: disponibilidad del cliente, técnicos sugeridos con sus espacios libres, tareas según los servicios y la cotización.
+1. El prospecto se convierte en cliente: en la misma ventana se adjunta el **RUT** (opcional) y se registran **todas las sedes** de la empresa (nombre, dirección, celular y responsable).
+   Luego se abre el **asistente de asignación** una vez por sede, para que cada sede tenga su propio técnico: disponibilidad del cliente, técnicos sugeridos con sus espacios libres, tareas según los servicios y la cotización (*Omitir esta sede* pasa a la siguiente).
+   En la ficha del cliente, la sección **Sedes de la empresa** permite agregar, corregir o quitar sedes y asignar técnico a cualquiera de ellas.
 2. La visita ocupa su espacio en el **Calendario** con el color del técnico y genera una **orden de servicio**.
 3. El técnico la inicia, marca la lista de chequeo, sube fotos (hallazgos o evidencia), recoge la firma del cliente y descarga el **acta PDF**.
 4. La gerencia ve la visita completada y el cliente pasa a *Por facturar*; el contador la factura desde **Facturación**, lo que alimenta libros, estados financieros e impuestos.
 5. Las **notificaciones** avisan las visitas y reuniones de hoy, mañana y los próximos días; al hacer clic se marcan como leídas. Antes de cada una aparece un recordatorio flotante que se cierra con un clic.
+
+### Consecutivo de cotizaciones
+- Cada cotización recibe un número único la primera vez que se guarda (o al abrir el PDF, si es anterior al consecutivo): **COT - 0010 - AMIU**.
+- El sufijo depende del **tipo de cotización** elegido en el editor (o en la vista previa del PDF): control de plagas → **AMB**, servicio integral de aseo → **AMIU**, asesorías y consultorías → **AMBC**. Cambiar el tipo cambia el sufijo, no el número.
+- El consecutivo aparece arriba a la derecha del membrete en cada página y en el nombre del PDF (`COT - 0010 - AMIU - Empresa.pdf`).
+- El contador está en Firestore (`config/counters`) y solo avanza de uno en uno.
 
 ### Reuniones en el calendario
 - **Todos los roles** pueden agendar reuniones internas con **Nueva reunión** o haciendo clic en un espacio libre del calendario (la gerencia y la administración eligen entre *visita o cita con cliente* y *reunión interna*).

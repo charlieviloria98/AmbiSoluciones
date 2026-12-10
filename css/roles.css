@@ -571,3 +571,35 @@ body.is-auth .app { display: none; }
 .wo-prep__chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .wo-prep__chips .chip { cursor: default; gap: 4px; }
 .wo-prep__chips .chip svg { width: 12px; height: 12px; }
+
+/* ---------- Sedes de la empresa (editor y ficha del cliente) ---------- */
+.sites-editor .site-rows { display: flex; flex-direction: column; gap: 12px; }
+.site-row { border: 1px solid var(--line, #E5E7EB); border-radius: 12px; padding: 12px 14px; background: var(--surface-2, #F9FAFB); }
+.site-row__head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.site-row__head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-900); }
+.site-row__num {
+  width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; background: var(--brand-100); color: var(--brand-800);
+}
+.site-row__remove svg { width: 16px; height: 16px; }
+.site-row__remove:hover { color: var(--red-700, #B91C1C); }
+.site-add { margin-top: 12px; }
+.site-hint { margin: 6px 0 0; font-size: var(--fs-sm); }
+
+.panel__title-action { margin-left: auto; text-transform: none; letter-spacing: normal; font-weight: 600; }
+.site-list { display: flex; flex-direction: column; gap: 8px; }
+.site-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line, #E5E7EB); border-radius: 10px; }
+.site-item__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.site-item__main b { color: var(--ink-900); }
+.site-item__main small { color: var(--ink-500); font-size: var(--fs-sm); }
+.site-item__visit { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; color: var(--ink-700) !important; }
+.site-item__visit.is-empty { color: var(--amber-600, #D97706) !important; }
+@media (max-width: 600px) { .site-item { flex-direction: column; align-items: stretch; } }
+
+/* ---------- Consecutivo de la cotización ---------- */
+.quote-code {
+  display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 10px;
+  background: var(--brand-50); border: 1px solid var(--brand-100); color: var(--brand-800);
+  font-weight: 800; letter-spacing: .02em; white-space: nowrap;
+}
+.quote-code--sm { display: inline-flex; min-height: 0; padding: 3px 10px; margin-bottom: 6px; font-size: var(--fs-sm); border-radius: 8px; }

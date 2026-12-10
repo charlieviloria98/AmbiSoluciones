@@ -79,23 +79,92 @@ const Prospects = (() => {
   }
 
   // ---------- Convertir ----------
-  async function convert(id) {
+  // Ventana de conversión: RUT (opcional) y sedes de la empresa; después, un técnico por sede.
+  let converting = null; // id del prospecto
+
+  function rutSection(p) {
+    if (!ClientDocs.canManage()) return '';
+    const m = ClientDocs.meta(p);
+    return `
+      <div class="qe-section">
+        <div class="qe-section__head">
+          <div class="qe-section__title"><span class="qe-step">1</span>RUT del cliente</div>
+          <span class="muted" style="font-size:var(--fs-sm)">Opcional: también puedes adjuntarlo después desde la ficha</span>
+        </div>
+        ${m ? `<div class="callout callout--green" style="margin-bottom:10px">${UI.icon('file-check-2')}<div>Ya tiene RUT adjunto: <strong>${esc(m.name || 'RUT')}</strong>. Elige un archivo solo si quieres reemplazarlo.</div></div>` : ''}
+        <div class="field">
+          <label for="cvRutFile">${m ? 'Reemplazar RUT' : 'Archivo del RUT'} (PDF o foto)</label>
+          <input type="file" id="cvRutFile" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp">
+        </div>
+      </div>`;
+  }
+
+  function convert(id) {
     const p = ProspectModel.get(id);
     if (!p) return;
-    const ok = await UI.confirm({
-      title: 'Convertir en cliente',
-      message: `<strong>${esc(p.company)}</strong> pasará a <strong>Clientes activos</strong> con estado "Por programar visita". Se conservan sus datos, cotización e histórico de citas.`,
+    converting = id;
+    const step = ClientDocs.canManage() ? 2 : 1;
+    UI.mountModal({
+      id: 'convertModal',
+      size: 'lg',
       icon: 'user-check',
       tone: 'green',
-      actions: [{ value: 'ok', label: 'Convertir en cliente', variant: 'primary', icon: 'user-check' }]
+      title: `Convertir en cliente · ${p.company}`,
+      subtitle: 'Pasará a Clientes activos con estado "Por programar visita". Se conservan sus datos, cotización e histórico de citas.',
+      body: rutSection(p) + `
+        <div class="qe-section">
+          <div class="qe-section__head">
+            <div class="qe-section__title"><span class="qe-step">${step}</span>Sedes de la empresa</div>
+            <span class="muted" style="font-size:var(--fs-sm)">Agrega todas las sedes donde se prestará el servicio</span>
+          </div>
+          ${SitesEditor.html('cvSitesBox')}
+        </div>`,
+      foot: `
+        <button type="button" class="btn" data-close-modal>Cancelar</button>
+        <button type="button" class="btn btn--primary" id="cvSubmit" onclick="Prospects.submitConvert()">${UI.icon('user-check')}<span>Convertir y asignar técnicos</span></button>`
     });
-    if (!ok) return;
-    const client = CrmService.convertProspectToClient(id);
+    SitesEditor.init('cvSitesBox', ClientSites.ordered(p), p);
+  }
+
+  async function submitConvert() {
+    const p = converting && ProspectModel.get(converting);
+    if (!p) return;
+    const sites = SitesEditor.read('cvSitesBox');
+    const error = SitesEditor.validate(sites);
+    if (error) {
+      UI.toast(error, 'error');
+      return;
+    }
+    const fileInput = document.getElementById('cvRutFile');
+    const rutFile = fileInput && fileInput.files && fileInput.files[0];
+    if (rutFile && !/^(application\/pdf|image\/(png|jpe?g|webp))$/.test(rutFile.type) && !/\.pdf$/i.test(rutFile.name || '')) {
+      UI.toast('El RUT debe ser un PDF o una imagen (JPG, PNG o WEBP).', 'error');
+      return;
+    }
+
+    const client = CrmService.convertProspectToClient(p.id, { sites });
     if (!client) return;
+    converting = null;
+    UI.closeModal('convertModal');
     if (Drawer.current()) Drawer.close();
     UI.toast(`¡${client.company} ahora es cliente activo!`);
-    // Siguiente paso: asignar el técnico según la disponibilidad del cliente
-    Assignment.open('client', client.id, { reason: 'Nuevo cliente: indica su disponibilidad y elige el técnico que atenderá la solicitud.' });
+
+    if (rutFile) {
+      try {
+        await ClientDocs.upload('client', client.id, rutFile);
+        UI.toast(`RUT de ${client.company} adjuntado. Contabilidad ya puede consultarlo.`);
+      } catch (err) {
+        console.error('No se pudo adjuntar el RUT:', err);
+        UI.toast(`El cliente se creó, pero el RUT no se pudo adjuntar: ${(err && err.message) || 'inténtalo desde la ficha del cliente'}.`, 'error');
+      }
+    }
+
+    // Siguiente paso: un técnico para cada sede, según la disponibilidad del cliente
+    const saved = ClientSites.ordered(ClientModel.get(client.id));
+    Assignment.open('client', client.id, {
+      reason: 'Nuevo cliente: indica su disponibilidad y elige el técnico que atenderá la solicitud.',
+      siteQueue: saved.map(s => s.id)
+    });
   }
 
   // ---------- Eliminar ----------
@@ -173,5 +242,5 @@ const Prospects = (() => {
     initBoardDnD();
   }
 
-  return { init, render, setFilter, setView, showStage, onSearch, openCreate, submitCreate, convert, remove, exportCsv };
+  return { init, render, setFilter, setView, showStage, onSearch, openCreate, submitCreate, convert, submitConvert, remove, exportCsv };
 })();

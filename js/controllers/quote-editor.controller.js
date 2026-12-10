@@ -115,6 +115,8 @@ const QuoteEditor = (() => {
 
     UI.setText('quoteEditorTitle', `${q ? 'Editar cotización' : 'Nueva cotización'} · ${e.company}`);
     UI.setText('quoteEditorSubtitle', `Para ${e.contactPerson || e.company}. Se genera en PDF con el membrete oficial.`);
+    document.getElementById('quoteLine').value = QuoteNumber.lineOf(e);
+    onLineChange();
     document.getElementById('quoteCity').value = (q && q.city) || 'Barranquilla';
     document.getElementById('quoteSubject').value = (q && q.subject) || '';
     document.getElementById('quoteScopeNotes').value = q ? (q.scopeNotes || '') : DEFAULT_SCOPE;
@@ -147,11 +149,22 @@ const QuoteEditor = (() => {
     UI.openModal('quoteEditorModal');
   }
 
+  // Muestra el consecutivo con el sufijo de la línea elegida (el número se asigna al guardar)
+  function onLineChange() {
+    const e = entity();
+    const line = Forms.value('quoteLine');
+    const n = e && e.quoteData && e.quoteData.number;
+    const suffix = (QuoteNumber.LINES[line] || QuoteNumber.LINES.plagas).code;
+    const box = document.getElementById('quoteCodePreview');
+    box.textContent = `COT - ${n ? String(n).padStart(4, '0') : '____'} - ${suffix}`;
+    box.title = n ? 'Número asignado a esta cotización' : 'El número se asigna al guardar la cotización';
+  }
+
   function close() {
     UI.closeModal('quoteEditorModal');
   }
 
-  function save(showPdf) {
+  async function save(showPdf) {
     const e = entity();
     if (!e) return;
     const items = readItems().filter(i => i.desc || i.unitPrice > 0);
@@ -169,6 +182,7 @@ const QuoteEditor = (() => {
     const totals = recalc();
     const quoteData = {
       ...(e.quoteData || {}),
+      line: QuoteNumber.isLine(Forms.value('quoteLine')) ? Forms.value('quoteLine') : 'plagas',
       city: Forms.value('quoteCity') || 'Barranquilla',
       subject: Forms.value('quoteSubject'),
       items,
@@ -188,12 +202,22 @@ const QuoteEditor = (() => {
     } else if (target.type === 'client') {
       patch.contractedValue = Utils.formatMoney(totals.total);
     }
-    CrmService.modelFor(target.type).update(e.id, patch);
-
+    const { type, id } = target;
+    CrmService.modelFor(type).update(e.id, patch);
     close();
+
+    // Consecutivo: se asigna una sola vez, la primera vez que se guarda la cotización
+    let code = '';
+    try {
+      code = await QuoteNumber.ensure(type, id);
+    } catch (err) {
+      console.error('No se pudo asignar el consecutivo:', err);
+    }
     Drawer.refresh();
-    UI.toast(`Cotización guardada: ${Utils.formatMoney(totals.total)}.`);
-    if (showPdf) QuotePdf.openQuote(target.type, e.id);
+    UI.toast(code
+      ? `Cotización ${code} guardada: ${Utils.formatMoney(totals.total)}.`
+      : `Cotización guardada: ${Utils.formatMoney(totals.total)}. El consecutivo se asignará al abrir el PDF (revisa la conexión).`, code ? 'success' : 'info');
+    if (showPdf) QuotePdf.openQuote(type, id);
   }
 
   function init() {
@@ -220,5 +244,5 @@ const QuoteEditor = (() => {
     });
   }
 
-  return { init, open, close, save, addItem, addPhase, addFromCatalog, recalc };
+  return { init, open, close, save, onLineChange, addItem, addPhase, addFromCatalog, recalc };
 })();

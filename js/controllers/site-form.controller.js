@@ -43,7 +43,7 @@ const SiteForm = (() => {
    * Carga las sedes de la empresa y selecciona la usada más recientemente
    * (o una "Sede principal" con los datos de la empresa si aún no tiene sedes).
    */
-  function load(prefix, entity) {
+  function load(prefix, entity, siteId = '') {
     const select = document.getElementById(prefix + 'SitePick');
     if (!select) return;
     const sites = entity ? ClientSites.list(entity) : [];
@@ -51,8 +51,9 @@ const SiteForm = (() => {
       + `<option value="${NEW}">＋ Nueva sede</option>`;
     select.disabled = !entity;
     if (sites.length) {
-      select.value = sites[0].id;
-      set(prefix, sites[0]);
+      const chosen = (siteId && sites.find(s => s.id === siteId)) || sites[0];
+      select.value = chosen.id;
+      set(prefix, chosen);
     } else {
       select.value = NEW;
       set(prefix, entity ? ClientSites.mainSite(entity) : {});
@@ -72,13 +73,13 @@ const SiteForm = (() => {
     set(prefix, ClientSites.get(entity, select.value) || {});
   }
 
-  // Recuerda a qué empresa pertenecen las sedes del selector
-  function bind(prefix, entityType, entityId) {
+  // Recuerda a qué empresa pertenecen las sedes del selector (siteId: sede a preseleccionar)
+  function bind(prefix, entityType, entityId, siteId = '') {
     const select = document.getElementById(prefix + 'SitePick');
     if (!select) return;
     select.dataset.entityType = entityType || '';
     select.dataset.entityId = entityId || '';
-    load(prefix, entityType && entityId ? CrmService.findEntity(entityType, entityId) : null);
+    load(prefix, entityType && entityId ? CrmService.findEntity(entityType, entityId) : null, siteId);
   }
 
   /** @returns {{id, name, address, phone, contact}} */

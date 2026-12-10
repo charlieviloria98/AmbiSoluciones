@@ -59,11 +59,48 @@ const ClientSites = (() => {
     return clean(saved);
   }
 
+  /**
+   * Normaliza la lista completa de sedes (editor de sedes): conserva el id y la última
+   * vez que se usó cada una, asigna id a las nuevas, descarta las vacías y las repetidas por nombre.
+   * @param {Array} sites   sedes editadas
+   * @param {Array} [prev]  sedes guardadas antes (para conservar lastUsedAt)
+   */
+  function normalizeAll(sites, prev = []) {
+    const before = new Map((prev || []).map(x => [x.id, x]));
+    const seen = new Set();
+    const out = [];
+    (sites || []).forEach(raw => {
+      const s = clean(raw);
+      if (!s.name) return;
+      const key = Utils.normalize(s.name);
+      if (seen.has(key)) return;
+      seen.add(key);
+      const old = s.id && before.get(s.id);
+      out.push({ ...s, id: s.id || Utils.uid('SD'), lastUsedAt: (old && old.lastUsedAt) || '' });
+    });
+    return out.slice(0, MAX_SITES);
+  }
+
+  /** Reemplaza todas las sedes de la empresa por la lista editada; devuelve la lista guardada */
+  function saveAll(entityType, entityId, sites) {
+    const model = CrmService.modelFor(entityType);
+    const entity = model && model.get(entityId);
+    if (!entity) return [];
+    const list = normalizeAll(sites, entity.sites);
+    model.update(entity.id, { sites: list });
+    return list;
+  }
+
+  /** Sedes en el orden en que se registraron (para editarlas y mostrarlas en la ficha) */
+  function ordered(entity) {
+    return entity && Array.isArray(entity.sites) ? entity.sites.map(clean) : [];
+  }
+
   // Texto corto: "Sede Norte · Cra 45 # 80-12"
   function label(site) {
     const s = clean(site);
     return [s.name, s.address].filter(Boolean).join(' · ');
   }
 
-  return { clean, isEmpty, list, get, mainSite, remember, label };
+  return { clean, isEmpty, list, get, ordered, mainSite, remember, normalizeAll, saveAll, label };
 })();

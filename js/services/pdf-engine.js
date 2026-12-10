@@ -34,6 +34,8 @@ const PdfEngine = (() => {
     bottom: 25,
     header: { x: 7.5, y: 12.5, w: 206.9, h: 30.2 },
     leaf: { x: 132.0, y: 203.6, w: 81.9, h: 62.3 },
+    // Consecutivo de la cotización: arriba a la derecha, bajo las redes sociales del membrete
+    code: { right: 206.2, baseline: 35.2, sizePt: 11 },
     footer: { baseline: 257.98, phoneX: 55.5, emailLabelX: 81.76, emailX: 89.43, sizePt: 8 },
     gutter: 12, // margen extra a cada lado para tablas que sobresalen (como en el Word)
     scale: 2
@@ -51,6 +53,7 @@ const PdfEngine = (() => {
 
   const MONTHS_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   const DEFAULT_ASEO_SUBJECT = 'Propuesta Comercial de Servicio integral de aseo';
+  const DEFAULT_ASESORIA_SUBJECT = 'Propuesta Comercial de Asesoría y Consultoría Ambiental';
   const DEFAULT_PLAGAS_SUBJECT = 'Propuesta técnico-económica manejo y control de plagas.';
   const DEFAULT_SCHEDULE_TITLE = '1. PLAN Y ALCANCE DEL SERVICIO (Visita Quincenal de Control)';
 
@@ -456,7 +459,8 @@ const PdfEngine = (() => {
   function buildAseoDocumentHtml(prospect) {
     const q = prospect.quoteData;
     const city = q.city || 'Barranquilla';
-    const subject = q.subject || DEFAULT_ASEO_SUBJECT;
+    const isAsesoria = q.line === 'asesoria';
+    const subject = q.subject || (isAsesoria ? DEFAULT_ASESORIA_SUBJECT : DEFAULT_ASEO_SUBJECT);
 
     return `
       <div class="qdoc">
@@ -494,8 +498,8 @@ const PdfEngine = (() => {
         ${GAP}
         ${para('<b>Frecuencia sugerida:</b> Cuatrimestral')}
         ${GAP}
-        ${para('Al finalizar el servicio, Ambisoluciones hará entrega de certificado de disposición final de los residuos, exigido por los distintos entes de control. Los cuales deben tener a su vez la autorización de gestor autorizado.')}
-        ${GAP}
+        ${isAsesoria ? '' : `${para('Al finalizar el servicio, Ambisoluciones hará entrega de certificado de disposición final de los residuos, exigido por los distintos entes de control. Los cuales deben tener a su vez la autorización de gestor autorizado.')}
+        ${GAP}`}
         ${para('<b>Número de visitas:</b> 1')}
         ${GAP}
         ${heading('<b>Disponibilidad del servicio:</b>')}
@@ -717,7 +721,20 @@ const PdfEngine = (() => {
     return { x: f.emailX, y: f.baseline - 3, w: w / pxPerMm, h: 4 };
   }
 
-  async function composePages(content) {
+  // Consecutivo ("COT - 0010 - AMIU") alineado a la derecha del membrete
+  function drawCode(ctx, pxPerMm, code) {
+    const c = LAYOUT.code;
+    const fontPx = c.sizePt * (25.4 / 72) * pxPerMm;
+    ctx.save();
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'right';
+    ctx.font = `bold ${fontPx}px Arial, 'Liberation Sans', Helvetica, sans-serif`;
+    ctx.fillStyle = '#000000';
+    ctx.fillText(code, c.right * pxPerMm, c.baseline * pxPerMm);
+    ctx.restore();
+  }
+
+  async function composePages(content, opts = {}) {
     const contentCanvas = content.canvas;
     const cuts = content.cuts;
     const [headerImg, leafImg] = await Promise.all([
@@ -764,6 +781,7 @@ const PdfEngine = (() => {
         const h = LAYOUT.header;
         ctx.drawImage(headerImg, h.x * pxPerMm, h.y * pxPerMm, h.w * pxPerMm, h.h * pxPerMm);
       }
+      if (opts.code) drawCode(ctx, pxPerMm, opts.code);
 
       // 4. Datos de contacto del pie de página
       emailLink = drawFooterText(ctx, pxPerMm);
@@ -801,8 +819,9 @@ const PdfEngine = (() => {
     return pdf;
   }
 
-  // Renderiza cualquier documento (HTML interno de .qdoc) en páginas carta con membrete
-  async function renderDocument(innerHtml) {
+  // Renderiza cualquier documento (HTML interno de .qdoc) en páginas carta con membrete.
+  // opts.code: consecutivo que se imprime arriba a la derecha del membrete (cotizaciones)
+  async function renderDocument(innerHtml, opts = {}) {
     if (!window.html2pdf) throw new Error('No se cargó la librería html2pdf.');
     ensureDocStyles();
 
@@ -816,7 +835,7 @@ const PdfEngine = (() => {
 
     try {
       const content = await renderContentCanvas(source);
-      return await composePages(content);
+      return await composePages(content, opts);
     } finally {
       host.innerHTML = '';
       document.querySelectorAll('.html2pdf__overlay').forEach(el => el.remove());

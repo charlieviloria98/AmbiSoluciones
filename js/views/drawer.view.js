@@ -70,12 +70,41 @@ const DrawerView = (() => {
           const pr = WorkOrderModel.progress(w);
           return `<button type="button" class="wo-mini" onclick="WorkOrders.open('${esc(w.id)}')">
             <span class="tech-dot" style="background:${esc(UserModel.colorOf(w.technicianId))}"></span>
-            <span class="wo-mini__main"><b>${esc(Utils.formatDateShort(w.date))} · ${esc(Utils.formatTime12h(w.start))}</b><small>${esc(w.technicianName)} · ${pr.done}/${pr.total} tareas</small></span>
+            <span class="wo-mini__main"><b>${esc(Utils.formatDateShort(w.date))} · ${esc(Utils.formatTime12h(w.start))}</b><small>${w.site && w.site.name ? esc(w.site.name) + ' · ' : ''}${esc(w.technicianName)} · ${pr.done}/${pr.total} tareas</small></span>
             ${UI.badge(st.label, st.badge)}
           </button>`;
         }).join('')}</div>` : ''}
         ${clientMeetingAccordion()}
         <div id="drawerHistory">${historyHtml('client', c)}</div>
+      </div>`;
+  }
+
+  // Sedes de la empresa: cada una puede recibir la visita de un técnico distinto
+  function clientSitesPanel(c) {
+    const sites = ClientSites.ordered(c);
+    const canEdit = Session.is('admin', 'gerente');
+    const orders = WorkOrderModel.forClient(c.id).filter(w => w.entityType === 'client' && !['cancelada', 'completada'].includes(w.status));
+    const nextOf = site => orders
+      .filter(w => w.site && (w.site.id === site.id || Utils.normalize(w.site.name) === Utils.normalize(site.name)))
+      .sort((a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`))[0];
+    return `
+      <div class="panel">
+        <div class="panel__title">${UI.icon('building-2')}Sedes de la empresa
+          ${canEdit ? `<button type="button" class="btn btn--sm panel__title-action" onclick="SitesEditor.openManager('client', '${esc(c.id)}')">${UI.icon(sites.length ? 'pencil' : 'plus')}<span>${sites.length ? 'Editar sedes' : 'Agregar sedes'}</span></button>` : ''}
+        </div>
+        ${sites.length ? `<div class="site-list">${sites.map(s => {
+          const w = nextOf(s);
+          return `
+          <div class="site-item">
+            <div class="site-item__main">
+              <b>${esc(s.name)}</b>
+              <small>${esc(s.address || 'Sin dirección')}</small>
+              ${s.contact || s.phone ? `<small>${esc([s.contact, s.phone].filter(Boolean).join(' · '))}</small>` : ''}
+              ${w ? `<small class="site-item__visit"><span class="tech-dot" style="background:${esc(UserModel.colorOf(w.technicianId))}"></span>${esc(w.technicianName)} · ${esc(Utils.formatDateShort(w.date))}, ${esc(Utils.formatTime12h(w.start))}</small>` : '<small class="site-item__visit is-empty">Sin visita asignada</small>'}
+            </div>
+            ${canEdit ? `<button type="button" class="btn btn--sm" onclick="Assignment.open('client', '${esc(c.id)}', { siteId: '${esc(s.id)}' })">${UI.icon('user-cog')}<span>Asignar técnico</span></button>` : ''}
+          </div>`;
+        }).join('')}</div>` : `<p class="muted" style="font-size:var(--fs-sm)">Sin sedes registradas. ${canEdit ? 'Agrega las sedes para asignar un técnico a cada una.' : ''}</p>`}
       </div>`;
   }
 
@@ -147,6 +176,7 @@ const DrawerView = (() => {
             <span style="font-size:1.4rem; font-weight:800; color:var(--ink-900)">${esc(Utils.formatMoney(q.totals ? q.totals.total : entity.estimatedValue))}</span>
             ${UI.badge(`${(q.items || []).length} ítem(s)`, 'green')}
           </div>
+          ${QuoteNumber.code(entity) ? `<div class="quote-code quote-code--sm">${esc(QuoteNumber.code(entity))}</div>` : ''}
           <p class="muted" style="font-size:var(--fs-sm)">Actualizada ${esc(Utils.formatTimestamp(q.updatedAt || q.createdAt))}${q.totals && q.totals.includeIva !== false ? ' · IVA incluido' : ''}</p>
           <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap">
             <button class="btn btn--primary btn--sm" onclick="QuotePdf.openQuote('${entityType}', '${esc(entity.id)}')">${UI.icon('file-text')}<span>Ver PDF</span></button>
@@ -244,6 +274,7 @@ const DrawerView = (() => {
               </div>
             </div>
             ${ClientDocsView.panel('client', c)}
+            ${clientSitesPanel(c)}
             <div class="panel">
               <div class="panel__title">${UI.icon('receipt')}Datos comerciales y facturación</div>
               <div class="form-grid">

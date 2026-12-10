@@ -33,6 +33,17 @@ service cloud.firestore {
 
     // ---------------- Inicialización (primer administrador) ----------------
     // Documento público que solo indica si el sistema ya tiene administrador.
+    // Consecutivo global de cotizaciones: solo avanza de uno en uno (transacción desde la app)
+    match /config/counters {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['quotes', 'updatedAt'])
+        && request.resource.data.quotes is int && request.resource.data.quotes >= 1;
+      allow update: if isStaff()
+        && changed().hasOnly(['quotes', 'updatedAt'])
+        && request.resource.data.quotes == resource.data.quotes + 1;
+    }
+
     match /config/bootstrap {
       allow get: if true;
       allow create: if signedIn()

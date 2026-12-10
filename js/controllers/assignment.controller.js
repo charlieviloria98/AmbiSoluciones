@@ -6,6 +6,7 @@
  * 3. Sede de la visita (nombre, dirección, celular y responsable).
  * 4. Tareas (lista de chequeo) según los servicios y la propuesta aceptada.
  * Al confirmar, agenda la visita y crea la orden de servicio para el técnico.
+ * Con varias sedes (siteQueue) se abre una vez por sede, para asignar a cada una su técnico.
  */
 const Assignment = (() => {
   let state = null;
@@ -128,12 +129,23 @@ const Assignment = (() => {
   /**
    * @param {'client'|'prospect'} entityType
    * @param {string} entityId
-   * @param {{reason?:string}} [opts]
+   * @param {{reason?:string, siteId?:string, siteQueue?:string[], siteIndex?:number}} [opts]
+   *   siteId: sede preseleccionada · siteQueue: sedes que se asignan una tras otra
    */
-  function open(entityType, entityId, { reason = '' } = {}) {
+  function open(entityType, entityId, { reason = '', siteId = '', siteQueue = [], siteIndex = 0 } = {}) {
     const e = CrmService.findEntity(entityType, entityId);
     if (!e) return;
-    state = { entityType, entityId, duration: 120, fromDate: Utils.todayISO(), pick: null };
+    const queue = (siteQueue || []).filter(id => ClientSites.get(e, id));
+    const multi = queue.length > 1;
+    if (queue.length) siteId = queue[Math.min(siteIndex, queue.length - 1)];
+    const site = siteId ? ClientSites.get(e, siteId) : null;
+    if (multi) {
+      const base = siteIndex === 0 && reason ? reason + ' ' : '';
+      reason = `${base}Sede ${siteIndex + 1} de ${queue.length}: ${site.name}.`;
+    } else if (site && !reason) {
+      reason = `Sede de la visita: ${site.name}. Elige el técnico según la disponibilidad del cliente y del técnico.`;
+    }
+    state = { entityType, entityId, duration: 120, fromDate: Utils.todayISO(), pick: null, siteQueue: multi ? queue : [], siteIndex };
     const av = Availability.normalize(e.availability);
     UI.mountModal({
       id: 'assignModal',
@@ -145,10 +157,12 @@ const Assignment = (() => {
       dismissable: false,
       body: availabilitySection(av) + visitSection(e) + siteSection() + tasksSection(e),
       foot: `
-        <button type="button" class="btn" data-close-modal>Ahora no</button>
+        ${multi && siteIndex < queue.length - 1
+          ? `<button type="button" class="btn" onclick="Assignment.next()">${UI.icon('skip-forward')}<span>Omitir esta sede</span></button>`
+          : '<button type="button" class="btn" data-close-modal>Ahora no</button>'}
         <button type="button" class="btn btn--primary" id="asgSubmit" onclick="Assignment.submit()">${UI.icon('calendar-check')}<span>Asignar y agendar</span></button>`
     });
-    SiteForm.bind('asg', entityType, entityId);
+    SiteForm.bind('asg', entityType, entityId, siteId);
     TaskPlanner.load('asg', e);
     refresh();
   }
@@ -251,11 +265,21 @@ const Assignment = (() => {
       UI.toast('No se pudo asignar la visita.', 'error');
       return;
     }
+    UI.toast(`Visita${site.name ? ' a ' + site.name : ''} asignada a ${res.workOrder.technicianName}: ${Utils.formatDateLong(date)}, ${Utils.formatTime12h(start)}.`);
+    next();
+  }
+
+  // Pasa a la siguiente sede de la cola (o cierra el asistente si era la última)
+  function next() {
+    if (!state) return;
+    const { entityType, entityId, siteQueue, siteIndex } = state;
     UI.closeModal('assignModal');
     state = null;
     if (Drawer.current()) Drawer.refresh();
-    UI.toast(`Visita asignada a ${res.workOrder.technicianName}: ${Utils.formatDateLong(date)}, ${Utils.formatTime12h(start)}.`);
+    if (siteQueue.length && siteIndex + 1 < siteQueue.length) {
+      open(entityType, entityId, { siteQueue, siteIndex: siteIndex + 1 });
+    }
   }
 
-  return { open, toggleDay, refresh, pick, check, submit };
+  return { open, toggleDay, refresh, pick, check, submit, next };
 })();

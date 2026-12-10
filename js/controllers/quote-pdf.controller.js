@@ -17,7 +17,7 @@ const QuotePdf = (() => {
 
   function cacheKey(e) {
     const edited = doc.kind === 'quote' ? QuotePdfEdits.get(e, doc.template) : null;
-    return [doc.kind, doc.type, e.id, doc.template, e.updatedAt || '', (e.quoteData && e.quoteData.updatedAt) || '', edited ? edited.editedAt : ''].join('|');
+    return [doc.kind, doc.type, e.id, doc.template, QuoteNumber.code(e), e.updatedAt || '', (e.quoteData && e.quoteData.updatedAt) || '', edited ? edited.editedAt : ''].join('|');
   }
 
   // Las páginas se generan de a una (html2pdf usa un único contenedor): si se cierra y se
@@ -41,7 +41,9 @@ const QuotePdf = (() => {
     if (!e) throw new Error('Registro no encontrado');
     const key = cacheKey(e);
     if (cache && cache.key === key) return cache.rendered;
-    const rendered = doc.kind === 'quote' ? await PdfEngine.renderDocument(quoteHtml(e)) : await Documents.renderWorkOrder(e);
+    const rendered = doc.kind === 'quote'
+      ? await PdfEngine.renderDocument(quoteHtml(e), { code: QuoteNumber.code(e) })
+      : await Documents.renderWorkOrder(e);
     cache = { key, rendered };
     return rendered;
   }
@@ -101,18 +103,21 @@ const QuotePdf = (() => {
   function syncTemplateToggle() {
     const toggle = document.getElementById('documentTemplateToggle');
     toggle.hidden = doc.kind !== 'quote';
-    toggle.querySelectorAll('[data-template]').forEach(b => {
-      const on = b.dataset.template === doc.template;
+    const line = doc.kind === 'quote' && entity() ? QuoteNumber.lineOf(entity()) : '';
+    toggle.querySelectorAll('[data-line]').forEach(b => {
+      const on = b.dataset.line === line;
       b.classList.toggle('is-active', on);
-      b.classList.toggle('is-green', on && doc.template === 'plagas');
-      b.classList.toggle('is-blue', on && doc.template === 'aseo');
+      b.classList.toggle('is-green', on && line === 'plagas');
+      b.classList.toggle('is-blue', on && line !== 'plagas');
     });
+    // Solo quien edita la cotización puede cambiar su línea
+    toggle.querySelectorAll('[data-line]').forEach(b => { b.disabled = !Session.is('admin', 'gerente') || doc.type === 'finished-client'; });
     const canEditQuote = doc.kind === 'quote' && doc.type !== 'finished-client' && Session.is('admin', 'gerente');
     document.getElementById('documentEditBtn').hidden = !canEditQuote;
     document.getElementById('documentPdfEditBtn').hidden = !canEditQuote;
   }
 
-  function openQuote(type, id) {
+  async function openQuote(type, id) {
     const e = CrmService.findEntity(type, id);
     if (!e) return;
     if (!e.quoteData) {
@@ -129,6 +134,18 @@ const QuotePdf = (() => {
     UI.setText('documentModalSubtitle', 'Vista previa en tamaño carta con el membrete oficial.');
     syncTemplateToggle();
     UI.openModal('documentModal');
+    // Cotizaciones anteriores al consecutivo: reciben su número al abrirlas
+    if (!QuoteNumber.code(e)) {
+      setLoading('Asignando el consecutivo');
+      try {
+        await QuoteNumber.ensure(type, id);
+      } catch (err) {
+        console.error('No se pudo asignar el consecutivo:', err);
+        UI.toast('No se pudo asignar el consecutivo (revisa la conexión). El PDF se genera sin número.', 'error');
+      }
+      if (!doc || doc.kind !== 'quote' || doc.id !== id) return;
+    }
+    refreshTitle();
     renderPreview();
   }
 
@@ -156,23 +173,34 @@ const QuotePdf = (() => {
     renderPreview();
   }
 
-  function setTemplate(template) {
-    if (!doc || doc.kind !== 'quote' || doc.template === template || editing) return;
-    doc.template = template === 'aseo' ? 'aseo' : 'plagas';
-    syncTemplateToggle();
-    // Se recuerda la plantilla elegida en la cotización
+  // Título con el consecutivo: "Cotización COT - 0010 - AMIU · Empresa"
+  function refreshTitle() {
     const e = entity();
-    if (e && e.quoteData && e.quoteData.pdfTemplate !== doc.template) {
-      const quoteData = { ...e.quoteData, pdfTemplate: doc.template };
-      CrmService.modelFor(doc.type).update(e.id, { quoteData });
-    }
+    if (!e || doc.kind !== 'quote') return;
+    const code = QuoteNumber.code(e);
+    UI.setText('documentModalTitle', `Cotización ${code ? code + ' ' : ''}· ${e.company}`);
+  }
+
+  // Cambia la línea de la cotización (y con ella el sufijo del consecutivo y la plantilla)
+  function setLine(line) {
+    if (!doc || doc.kind !== 'quote' || editing || !QuoteNumber.isLine(line)) return;
+    if (!Session.is('admin', 'gerente') || doc.type === 'finished-client') return;
+    const e = entity();
+    if (!e || !e.quoteData || QuoteNumber.lineOf(e) === line) return;
+    const template = QuoteNumber.LINES[line].template;
+    CrmService.modelFor(doc.type).update(e.id, { quoteData: { ...e.quoteData, line, pdfTemplate: template } });
+    doc.template = template;
+    syncTemplateToggle();
+    refreshTitle();
     renderPreview();
   }
 
+  // Nombre del PDF: "COT - 0010 - AMIU - Empresa.pdf"
   function fileName(e) {
-    const prefix = doc.kind === 'workorder' ? 'Orden_de_trabajo'
-      : doc.template === 'aseo' ? 'Cotizacion_Control_Aseo' : 'Cotizacion_Control_Plagas';
-    return `${prefix}_${Utils.safeFileName(e.company)}_AmbiSoluciones.pdf`;
+    const company = String(e.company || 'Cliente').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (doc.kind === 'workorder') return `Orden_de_trabajo_${Utils.safeFileName(e.company)}_AmbiSoluciones.pdf`;
+    const code = QuoteNumber.code(e);
+    return code ? `${code} - ${company}.pdf` : `Cotizacion_${Utils.safeFileName(e.company)}_AmbiSoluciones.pdf`;
   }
 
   async function download() {
@@ -400,7 +428,7 @@ const QuotePdf = (() => {
   }
 
   return {
-    openQuote, openWorkOrder, openCustom, setTemplate, download, print, editQuote, close,
+    openQuote, openWorkOrder, openCustom, setLine, download, print, editQuote, close,
     editPdf, format, insertBlock, cancelEdit, saveEdit, restoreOriginal
   };
 })();
