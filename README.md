@@ -38,6 +38,11 @@ Los permisos se aplican en `firestore.rules`: aunque alguien manipule la aplicac
 - Las reuniones ocupan el espacio de cada participante: el asistente de asignación no sugiere a un técnico en una hora en la que tiene reunión.
 - El técnico no ve la lista del equipo, así que sus reuniones quedan solo en su calendario; para reuniones con técnicos, la gerencia las crea y los invita.
 
+### Visita técnica antes de cotizar
+- Al abrir la notificación o el recordatorio de una **Visita técnica de inspección** de un prospecto aparece el módulo **Visita técnica**: se elige el área (**Control de plagas · AMB**, **Servicio integral de aseo · AMIU** o **Asesorías y consultorías · AMBC**) y se diligencia su lista de chequeo (formatos en `js/config/tech-visit.forms.js`).
+- También se abre desde el histórico de citas de la ficha (*Llenar checklist* / *Checklist*) o con *Diligenciar visita técnica* en el panel **Visita técnica**.
+- Lo diligenciado queda en la ficha del prospecto, aparece como referencia al crear la cotización (no sale en el PDF) y acompaña al registro cuando se convierte en cliente.
+
 > Las facturas son pre-facturas o cuentas de cobro. La factura electrónica válida ante la DIAN se expide en el proveedor tecnológico autorizado. Los cálculos de nómina, impuestos y estados financieros son de apoyo y deben ser revisados por el contador público.
 
 ## Ejecutar en local

@@ -84,7 +84,8 @@ const CrmService = (() => {
       notes: `Cliente recurrente (${fc.completionDate || 'servicio anterior'}). Notas previas: ${fc.notes || 'ninguna'}`,
       appointmentsHistory: fc.appointmentsHistory || [],
       rut: fc.rut || null, // si vuelve a ser cliente, conserva su RUT
-      sites: fc.sites || []
+      sites: fc.sites || [],
+      technicalVisits: fc.technicalVisits || []
     });
     FinishedClientModel.remove(finishedId);
     return prospect;

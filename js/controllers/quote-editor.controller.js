@@ -120,6 +120,8 @@ const QuoteEditor = (() => {
     document.getElementById('quoteScopeNotes').value = q ? (q.scopeNotes || '') : DEFAULT_SCOPE;
     document.getElementById('quoteScheduleTitle').value = (q && q.scheduleTitle) || DEFAULT_SCHEDULE_TITLE;
     document.getElementById('quoteIncludeIva').checked = q && q.totals ? q.totals.includeIva !== false : true;
+    const visitRef = document.getElementById('quoteVisitRef');
+    if (visitRef) visitRef.innerHTML = TechVisit.quoteReferenceHtml(e);
 
     const picker = document.getElementById('quoteCatalogPicker');
     picker.innerHTML = '<option value="">+ Agregar desde catálogo…</option>' +

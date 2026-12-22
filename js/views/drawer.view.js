@@ -49,6 +49,7 @@ const DrawerView = (() => {
               ${h.attended ? `<div class="apt__done">Atendida${h.attendedDateFormatted ? ' el ' + esc(h.attendedDateFormatted) : ''}</div>` : ''}
             </div>
             <div class="apt__actions">
+              ${TechVisit.historyButton(entityType, entity, h)}
               ${h.attended ? '' : `<button class="btn btn--sm btn--soft" onclick="Drawer.markAttended('${esc(h.id)}')">${UI.icon('check')}<span>Atendida</span></button>`}
               <button class="icon-btn icon-btn--sm icon-btn--danger" onclick="Drawer.deleteAppointment('${esc(h.id)}')" data-tip="Eliminar">${UI.icon('trash-2')}</button>
             </div>
@@ -187,6 +188,7 @@ const DrawerView = (() => {
           </div>
           <div class="drawer__col">
             ${quotePanel('prospect', p)}
+            ${TechVisit.panelHtml('prospect', p)}
             <div class="panel">
               <div class="panel__title">${UI.icon('building')}Datos de la empresa</div>
               <div class="form-grid">
@@ -244,6 +246,7 @@ const DrawerView = (() => {
               </div>
             </div>
             ${ClientDocsView.panel('client', c)}
+            ${TechVisit.visitsOf(c).length ? TechVisit.panelHtml('client', c) : ''}
             <div class="panel">
               <div class="panel__title">${UI.icon('receipt')}Datos comerciales y facturación</div>
               <div class="form-grid">

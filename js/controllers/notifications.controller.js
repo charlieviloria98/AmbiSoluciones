@@ -60,7 +60,8 @@ const Notifications = (() => {
       return AppointmentModel.all().map(a => ({
         id: a.id, date: a.date, start: Utils.to24h(a.time), company: a.company,
         what: `${a.meetingType || 'Cita'}${a.technicianName ? ' · ' + a.technicianName : ''}`, where: a.address || '',
-        open: () => Drawer.openEntity(a.entityType, a.entityId)
+        // Visita técnica de un prospecto: abre su lista de chequeo (encima de la ficha)
+        open: () => (TechVisit.applies(a) ? TechVisit.openFromAppointment(a.id) : Drawer.openEntity(a.entityType, a.entityId))
       }));
     }
     return [];
