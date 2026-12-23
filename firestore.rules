@@ -100,6 +100,14 @@ service cloud.firestore {
 
     // ---------------- Órdenes de servicio ----------------
     match /work_orders/{id} {
+      // Registro de actividades: modalidades, actividades, productos (topes de js/config/activity.forms.js)
+      function validActivity(a) {
+        return a is map && a.keys().hasOnly(['groups', 'items', 'others', 'products'])
+          && a.groups is map && a.groups.size() <= 10
+          && a.items is map && a.items.size() <= 40
+          && a.others is list && a.others.size() <= 40
+          && a.products is list && a.products.size() <= 40;
+      }
       allow read: if hasRole(['admin', 'gerente', 'contador'])
         || (isTech() && resource.data.technicianId == request.auth.uid);
       allow create, delete: if isStaff();
@@ -111,7 +119,8 @@ service cloud.firestore {
             && request.resource.data.technicianId == request.auth.uid
             && resource.data.status in ['asignada', 'en_progreso']
             && changed().hasOnly(['status', 'startedAt', 'completedAt', 'tasks', 'observations',
-                                  'evidenceCount', 'signatures', 'managerSignature', 'updatedAt'])
+                                  'evidenceCount', 'signatures', 'managerSignature', 'activity', 'updatedAt'])
+            && (!('activity' in request.resource.data) || validActivity(request.resource.data.activity))
             && (
               request.resource.data.status == resource.data.status
               || (resource.data.status == 'asignada' && request.resource.data.status == 'en_progreso')

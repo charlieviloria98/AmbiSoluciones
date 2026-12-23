@@ -70,15 +70,17 @@ const TechnicianView = {
     return `
       <div class="callout ${done === tasks.length ? 'callout--green' : 'callout--amber'}" style="margin-bottom:14px">
         ${UI.icon(done === tasks.length ? 'check-circle-2' : 'alert-triangle')}
-        <div>Se realizaron <strong>${done} de ${tasks.length}</strong> actividades. Muéstrale este resumen al cliente para que firme en señal de conformidad.</div>
+        <div>Se realizaron <strong>${done} de ${tasks.length}</strong> tareas de la lista de chequeo. Muéstrale este resumen al cliente para que firme en señal de conformidad.</div>
       </div>
+      ${ActivityLogView.timesHtml(wo)}
       <div class="sign-summary">
+        ${ActivityLogView.summaryHtml(wo)}
         ${tasks.map(t => `
           <div class="sign-summary__row ${t.done ? 'is-done' : ''}">
             ${UI.icon(t.done ? 'check-circle-2' : 'circle-dashed')}
             <span>${esc(t.text)}${t.note ? `<small>${esc(t.note)}</small>` : ''}</span>
           </div>`).join('')}
-        ${wo.observations ? `<div class="sign-summary__obs"><small>Observaciones</small><p>${esc(wo.observations)}</p></div>` : ''}
+        ${wo.observations ? `<div class="sign-summary__obs"><small>Anotaciones / recomendaciones</small><p>${esc(wo.observations)}</p></div>` : ''}
       </div>
       <div class="form-grid" style="margin-top:16px">
         <div class="field"><label for="signClientName">Nombre de quien recibe <span class="req">*</span></label><input type="text" id="signClientName" value="${esc(wo.contactPerson || '')}" required></div>

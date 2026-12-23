@@ -7,7 +7,8 @@
  * company, contactPerson, phone, address, services[], meetingType,
  * date (YYYY-MM-DD), start ("08:00"), end ("10:00"), durationMin, instructions,
  * tasks [{ id, text, done, note }], status ('asignada'|'en_progreso'|'completada'|'cancelada'),
- * startedAt, completedAt, observations, evidenceCount,
+ * startedAt (hora de entrada), completedAt (hora de salida), observations, evidenceCount,
+ * activity (registro de actividades y productos, ver js/services/activity-log.js),
  * signatures { technician:{name,dataUrl,at}, client:{name,idNumber,dataUrl,at} },
  * reconciled (la gerencia ya actualizó la agenda y el cliente), createdBy, createdAt, updatedAt
  */

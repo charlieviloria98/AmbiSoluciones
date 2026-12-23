@@ -27,7 +27,7 @@ Los permisos se aplican en `firestore.rules`: aunque alguien manipule la aplicac
 ## Flujo de trabajo
 1. El prospecto se convierte en cliente → se abre el **asistente de asignación**: disponibilidad del cliente, técnicos sugeridos con sus espacios libres, tareas según los servicios y la cotización.
 2. La visita ocupa su espacio en el **Calendario** con el color del técnico y genera una **orden de servicio**.
-3. El técnico la inicia, marca la lista de chequeo, sube fotos (hallazgos o evidencia), recoge la firma del cliente y descarga el **acta PDF**.
+3. El técnico la inicia (queda la **hora de entrada**), llena el **registro de actividades** (modalidad, actividades con área o cantidad y productos utilizados), marca la lista de chequeo, sube fotos (hallazgos o evidencia), recoge la firma del cliente y descarga el **acta PDF** con el formato *Registro de actividades* (`js/config/activity.forms.js`).
 4. La gerencia ve la visita completada y el cliente pasa a *Por facturar*; el contador la factura desde **Facturación**, lo que alimenta libros, estados financieros e impuestos.
 5. Las **notificaciones** avisan las visitas y reuniones de hoy, mañana y los próximos días; al hacer clic se marcan como leídas. Antes de cada una aparece un recordatorio flotante que se cierra con un clic.
 

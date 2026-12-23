@@ -129,7 +129,7 @@ const WorkOrdersView = (() => {
   function observationsPanel(wo, editable) {
     return `
       <div class="panel">
-        <div class="panel__title">${UI.icon('notebook-pen')}Observaciones y hallazgos</div>
+        <div class="panel__title">${UI.icon('notebook-pen')}Anotaciones del servicio / recomendaciones</div>
         ${editable
           ? `<div class="field"><textarea id="woObservations" rows="4" placeholder="Describe lo que no encontraste en orden, recomendaciones al cliente, insumos usados…" oninput="TechWork.onObservations('${esc(wo.id)}', this.value)">${esc(wo.observations || '')}</textarea></div>`
           : `<p class="wo-text">${esc(wo.observations || 'Sin observaciones registradas.')}</p>`}
@@ -178,10 +178,16 @@ const WorkOrdersView = (() => {
               <option value="hallazgo">Hallazgo (algo fuera de orden)</option>
             </select>
             <input type="text" class="input input--sm" id="evNote" placeholder="Descripción de la foto">
-            <label class="btn btn--sm btn--primary evidence-add__btn">
-              ${UI.icon('camera')}<span>Tomar / subir foto</span>
-              <input type="file" accept="image/*" capture="environment" multiple hidden onchange="TechWork.addEvidence('${esc(wo.id)}', this)">
-            </label>
+            <div class="evidence-add__buttons">
+              <label class="btn btn--sm btn--primary evidence-add__btn">
+                ${UI.icon('camera')}<span>Tomar foto</span>
+                <input type="file" accept="image/*" capture="environment" hidden onchange="TechWork.addEvidence('${esc(wo.id)}', this)">
+              </label>
+              <label class="btn btn--sm evidence-add__btn">
+                ${UI.icon('images')}<span>Galería</span>
+                <input type="file" accept="image/*" multiple hidden onchange="TechWork.addEvidence('${esc(wo.id)}', this)">
+              </label>
+            </div>
           </div>` : ''}
         <div class="evidence-grid" id="woEvidence"><div class="evidence-grid__loading"><div class="spinner"></div></div></div>
       </div>`;
@@ -241,10 +247,11 @@ const WorkOrdersView = (() => {
     return `
       ${head(wo)}
       <div class="drawer__body">
-        ${mode === 'tech' && wo.status === 'asignada' ? `<div class="callout callout--green" style="margin-bottom:14px">${UI.icon('info')}<div>Pulsa <strong>Iniciar trabajo</strong> al llegar al sitio para marcar las tareas y subir fotos.</div></div>` : ''}
+        ${mode === 'tech' && wo.status === 'asignada' ? `<div class="callout callout--green" style="margin-bottom:14px">${UI.icon('info')}<div>Pulsa <strong>Iniciar trabajo</strong> al llegar al sitio para registrar la hora de entrada, llenar el registro de actividades y subir fotos.</div></div>` : ''}
         ${wo.status === 'cancelada' ? `<div class="callout callout--amber" style="margin-bottom:14px">${UI.icon('x-circle')}<div>Orden cancelada: ${esc(wo.cancelReason || '')}</div></div>` : ''}
         <div class="drawer__grid">
           <div class="drawer__col">
+            ${ActivityLogView.panel(wo, editable)}
             ${tasksPanel(wo, editable)}
             ${observationsPanel(wo, editable)}
           </div>

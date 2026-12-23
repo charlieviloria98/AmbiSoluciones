@@ -1,13 +1,15 @@
 /**
  * CONTROLADOR · TRABAJO DEL TÉCNICO
  * Rutas "my-day" y "my-orders" y la ejecución de una orden:
- * iniciar → marcar tareas → fotos/evidencias → observaciones →
+ * iniciar (hora de entrada) → registro de actividades y productos → marcar tareas →
+ * fotos/evidencias → anotaciones →
  * resumen al cliente → firmas (cliente y técnico) → acta PDF con las 3 firmas.
  * Las reglas de la nube solo le permiten cambiar campos de ejecución de SUS órdenes.
  */
 const TechWork = (() => {
   let filter = 'open';
   let pads = {};
+  const MAX_PHOTOS = 60; // tope de firestore.rules
 
   function myOrders() {
     return WorkOrderModel.forTechnician(Session.uid());
@@ -68,11 +70,64 @@ const TechWork = (() => {
     saveObservations(woId, text);
   }
 
+  // ---------------- Registro de actividades y productos ----------------
+  // Se guarda al salir de cada campo y, mientras escribe, tras una breve pausa
+  let pendingActivity = null; // { woId, data, timer }
+
+  function flushActivity() {
+    if (!pendingActivity) return;
+    const { woId, data, timer } = pendingActivity;
+    clearTimeout(timer);
+    pendingActivity = null;
+    const wo = own(woId);
+    if (wo && wo.status === 'en_progreso') WorkOrderModel.update(woId, { activity: data });
+  }
+
+  function queueActivity(immediate) {
+    const root = document.getElementById('woActivity');
+    if (!root) return;
+    const woId = root.dataset.wo;
+    if (pendingActivity && pendingActivity.woId !== woId) flushActivity();
+    if (pendingActivity) clearTimeout(pendingActivity.timer);
+    pendingActivity = { woId, data: ActivityLog.read(root), timer: setTimeout(flushActivity, 600) };
+    if (immediate) flushActivity();
+  }
+
+  function onActivity(event) {
+    const el = event.target;
+    if (el.dataset.actGroup) {
+      el.closest('.act-group').querySelector('.act-group__body').hidden = !el.checked;
+    } else if (event.type === 'input' && el.type !== 'checkbox' && el.value.trim()) {
+      // Escribir el área o la cantidad marca la actividad
+      const item = el.closest('[data-act-item]');
+      if (item) item.querySelector('input[type=checkbox]').checked = true;
+    }
+    queueActivity(event.type === 'change');
+  }
+
+  function addActivityRow(list) {
+    const box = document.querySelector(`#woActivity [data-act-list="${list}"]`);
+    if (!box) return;
+    if (box.children.length >= ActivityForm.maxRows) { UI.toast(`Máximo ${ActivityForm.maxRows} filas.`, 'info'); return; }
+    box.insertAdjacentHTML('beforeend', ActivityLogView.listRow(list));
+    UI.refreshIcons();
+    box.lastElementChild.querySelector('[data-act-name]').focus();
+  }
+
+  function removeActivityRow(btn) {
+    btn.closest('[data-act-row]').remove();
+    queueActivity(true);
+  }
+
   async function addEvidence(woId, input) {
     const wo = own(woId);
     const files = [...(input.files || [])];
     input.value = '';
     if (!wo || wo.status !== 'en_progreso' || !files.length) return;
+    if ((Number(wo.evidenceCount) || 0) + files.length > MAX_PHOTOS) {
+      UI.toast(`Cada visita admite hasta ${MAX_PHOTOS} fotos.`, 'error');
+      return;
+    }
     const kind = Forms.value('evKind') || 'evidencia';
     const note = Forms.value('evNote');
     const box = document.getElementById('woEvidence');
@@ -119,7 +174,18 @@ const TechWork = (() => {
     // Guarda lo último que escribió en observaciones antes de mostrar el resumen
     const obs = document.getElementById('woObservations');
     if (obs && obs.value !== (wo.observations || '')) WorkOrderModel.update(woId, { observations: obs.value.slice(0, 4000) });
+    flushActivity();
     const fresh = WorkOrderModel.get(woId);
+    if (!ActivityLog.summary(fresh).length) {
+      const go = await UI.confirm({
+        title: 'Registro de actividades vacío',
+        message: 'No has marcado ninguna actividad en <strong>Modalidad de servicio y actividades realizadas</strong>. El acta saldrá sin esa información.',
+        icon: 'alert-triangle',
+        tone: 'amber',
+        actions: [{ value: 'ok', label: 'Continuar sin registrarlas', variant: 'primary' }]
+      });
+      if (!go) return;
+    }
     const pending = (fresh.tasks || []).filter(t => !t.done).length;
     if (pending) {
       const go = await UI.confirm({
@@ -196,5 +262,5 @@ const TechWork = (() => {
     Nav.register('my-orders', renderOrders);
   }
 
-  return { init, setFilter, start, toggleTask, taskNote, onObservations, addEvidence, removeEvidence, openFinish, clearPad, complete };
+  return { init, setFilter, start, toggleTask, taskNote, onObservations, onActivity, addActivityRow, removeActivityRow, addEvidence, removeEvidence, openFinish, clearPad, complete };
 })();
