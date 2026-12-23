@@ -43,6 +43,9 @@ Los permisos se aplican en `firestore.rules`: aunque alguien manipule la aplicac
 - También se abre desde el histórico de citas de la ficha (*Llenar checklist* / *Checklist*) o con *Diligenciar visita técnica* en el panel **Visita técnica**.
 - Control de plagas usa el formato **V2** (áreas y personal, servicios y plagas, productos, equipos e insumos, logística y viáticos con total de hotel automático).
 - Ningún formato es cerrado: cada grupo de casillas tiene **Añadir opción**, cada sección **Añadir ítem**, las preguntas de una sola respuesta tienen **Otra**, y al final **Añadir checklist** crea una sección nueva con sus propios ítems.
+- **Control de tiempos:** el formato está bloqueado hasta pulsar **Iniciar visita**, que registra la hora y la **ubicación** (GPS del navegador; si no se autoriza, se anota y la visita sigue). Un cronómetro muestra el tiempo en curso; **Guardar avance** deja la visita *en curso* para continuarla después.
+- **Revisar y firmar:** muestra el resumen de todo lo seleccionado, el tiempo transcurrido y la ubicación; el cliente escribe su nombre y firma. **Finalizar visita** guarda la hora de fin y la duración, y la visita queda firmada (solo lectura).
+- **PDF:** con la visita firmada se descarga el acta con membrete (datos, horas, duración, ubicación, todo lo diligenciado y las firmas), desde el módulo o con el botón *PDF* de la ficha.
 - Lo diligenciado queda en la ficha del prospecto, aparece como referencia al crear la cotización (no sale en el PDF) y acompaña al registro cuando se convierte en cliente.
 
 > Las facturas son pre-facturas o cuentas de cobro. La factura electrónica válida ante la DIAN se expide en el proveedor tecnológico autorizado. Los cálculos de nómina, impuestos y estados financieros son de apoyo y deben ser revisados por el contador público.

@@ -11,6 +11,9 @@
  *  answers[key]: string  |  checks → { selected: [], qty: {opción: valor}, other: '' }
  */
 const TechVisit = (() => {
+  const MAX_SIGNATURE_BYTES = 200 * 1024;
+  const MAX_VISITS_BYTES = 700 * 1024;
+
   const MODAL_ID = 'techVisitModal';
   const OTHER = '__other';
   let ctx = null; // { entityType, entityId, appointmentId, visitId, area, drafts, readonly }
@@ -46,6 +49,12 @@ const TechVisit = (() => {
   }
 
   /**
+   * Etapas de la visita (campo status):
+   *  sin registro → "Iniciar visita" (toma hora y ubicación; hasta entonces el formato está bloqueado)
+   *  en_curso     → se diligencia el formato; "Guardar avance" o "Revisar y firmar"
+   *  (revisión)   → resumen + firma del cliente → "Finalizar visita"
+   *  finalizada   → solo lectura, con tiempo transcurrido y "Descargar PDF"
+   * Las visitas guardadas antes del control de tiempos (sin status) se abren como en curso.
    * @param {'prospect'|'client'} entityType
    * @param {string} entityId
    * @param {{appointmentId?:string, visitId?:string}} [opts]
@@ -62,21 +71,29 @@ const TechVisit = (() => {
       || null;
     const apt = appointmentId ? AppointmentModel.get(appointmentId) : null;
     const historyEntry = appointmentId ? (entity.appointmentsHistory || []).find(h => h.id === appointmentId) : null;
+    const canEdit = Session.is('admin', 'gerente');
+    const stage = !existing ? 'idle' : existing.status === 'finalizada' ? 'done' : 'work';
 
+    stopTimer();
     ctx = {
       entityType,
       entityId,
       appointmentId: (existing && existing.appointmentId) || appointmentId || '',
       visitId: existing ? existing.id : '',
       area: existing ? existing.area : '',
-      drafts: existing ? { [existing.area]: Utils.clone(existing.answers || {}) } : {},
-      readonly: !Session.is('admin', 'gerente')
+      drafts: existing && existing.area ? { [existing.area]: Utils.clone(existing.answers || {}) } : {},
+      canEdit,
+      readonly: !canEdit || stage === 'done',
+      stage,
+      startedAt: existing ? existing.startedAt || '' : '',
+      location: existing ? existing.location || null : null,
+      pad: null
     };
 
     const date = (existing && existing.date) || (apt && apt.date) || (historyEntry && historyEntry.date) || Utils.todayISO();
     const when = apt || historyEntry;
     const subtitle = `${entity.company}${when ? ' · cita del ' + Utils.formatDateShort(when.date) + (when.time ? ', ' + Utils.formatTime12h(when.time) : '') : ''}`;
-    const pending = !!apt && !ctx.readonly;
+    const pending = !!apt && canEdit;
 
     UI.mountModal({
       id: MODAL_ID,
@@ -86,36 +103,398 @@ const TechVisit = (() => {
       subtitle,
       dismissable: false,
       body: `
-        <div class="tv-step">
-          <div class="tv-step__title"><span class="qe-step">1</span>¿De qué área es la visita técnica?</div>
-          <div class="tv-areas" role="radiogroup" aria-label="Área de la visita">
-            ${Object.values(TechVisitForms).map(f => `
-              <button type="button" class="tv-area tv-area--${f.tone} ${ctx.area === f.code ? 'is-selected' : ''}" data-area="${f.code}" role="radio"
-                aria-checked="${ctx.area === f.code}" onclick="TechVisit.pickArea('${f.code}')" ${ctx.readonly ? 'disabled' : ''}>
-                <span class="tv-area__icon">${UI.icon(f.icon)}</span>
-                <span class="tv-area__text"><b>${esc(f.label)}</b><small>${esc(f.code)}</small></span>
-                ${UI.icon('check', 'class="tv-area__check"')}
-              </button>`).join('')}
+        <div id="tvTimebar"></div>
+        <fieldset class="tv-work" id="tvWork" ${stage === 'idle' ? 'disabled' : ''} ${stage === 'done' ? 'hidden' : ''}>
+          <div class="tv-step">
+            <div class="tv-step__title"><span class="qe-step">1</span>¿De qué área es la visita técnica?</div>
+            <div class="tv-areas" role="radiogroup" aria-label="Área de la visita">
+              ${Object.values(TechVisitForms).map(f => `
+                <button type="button" class="tv-area tv-area--${f.tone} ${ctx.area === f.code ? 'is-selected' : ''}" data-area="${f.code}" role="radio"
+                  aria-checked="${ctx.area === f.code}" onclick="TechVisit.pickArea('${f.code}')" ${ctx.readonly ? 'disabled' : ''}>
+                  <span class="tv-area__icon">${UI.icon(f.icon)}</span>
+                  <span class="tv-area__text"><b>${esc(f.label)}</b><small>${esc(f.code)}</small></span>
+                  ${UI.icon('check', 'class="tv-area__check"')}
+                </button>`).join('')}
+            </div>
           </div>
-        </div>
-        <div class="tv-meta form-grid">
-          <div class="field"><label for="tvDate">Fecha de la visita</label><input type="date" id="tvDate" value="${esc(date)}" ${ctx.readonly ? 'disabled' : ''}></div>
-          <div class="field"><label>Realizada por</label><input type="text" value="${esc((existing && existing.createdBy) || (Session.current() || {}).name || '')}" disabled></div>
-        </div>
-        <div id="tvForm"></div>
-        ${pending ? `
-          <label class="tv-attended">
-            <input type="checkbox" id="tvMarkAttended" checked>
-            <span>Marcar la cita como atendida al guardar</span>
-          </label>` : ''}`,
-      foot: `
-        ${existing && !ctx.readonly ? `<button type="button" class="btn btn--danger-ghost" onclick="TechVisit.remove()">${UI.icon('trash-2')}<span>Eliminar</span></button>` : ''}
-        <div class="drawer__foot-group" style="margin-left:auto">
-          <button type="button" class="btn" data-close-modal>${ctx.readonly ? 'Cerrar' : 'Cancelar'}</button>
-          ${ctx.readonly ? '' : `<button type="button" class="btn btn--primary" onclick="TechVisit.save()">${UI.icon('save')}<span>Guardar visita técnica</span></button>`}
-        </div>`
+          <div class="tv-meta form-grid">
+            <div class="field"><label for="tvDate">Fecha de la visita</label><input type="date" id="tvDate" value="${esc(date)}" ${ctx.readonly ? 'disabled' : ''}></div>
+            <div class="field"><label>Realizada por</label><input type="text" value="${esc((existing && existing.createdBy) || (Session.current() || {}).name || '')}" disabled></div>
+          </div>
+          <div id="tvForm"></div>
+          ${pending ? `
+            <label class="tv-attended">
+              <input type="checkbox" id="tvMarkAttended" checked>
+              <span>Marcar la cita como atendida al finalizar</span>
+            </label>` : ''}
+        </fieldset>
+        <div id="tvReview" hidden></div>`,
+      foot: '<div id="tvFoot" class="tv-foot"></div>'
     });
     renderForm();
+    if (stage === 'done') renderDone(existing);
+    renderTimebar();
+    renderFoot();
+    if (stage === 'work' && ctx.startedAt) startTimer();
+  }
+
+  // ---------------- Barra de tiempo y ubicación ----------------
+  function locationHtml(loc) {
+    if (!loc) return '';
+    if (loc.pending) return `<span class="tv-chip">${UI.icon('loader')}Obteniendo ubicación…</span>`;
+    if (loc.error) return `<span class="tv-chip tv-chip--warn">${UI.icon('map-pin-off')}${esc(loc.error)}</span>`;
+    const lat = Number(loc.lat), lng = Number(loc.lng);
+    if (!isFinite(lat) || !isFinite(lng)) return '';
+    return `<a class="tv-chip" href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" rel="noopener" title="Ver en el mapa">
+      ${UI.icon('map-pin')}${lat.toFixed(5)}, ${lng.toFixed(5)}${loc.accuracy ? ` · ±${Math.round(Number(loc.accuracy))} m` : ''}</a>`;
+  }
+
+  function renderTimebar() {
+    const bar = document.getElementById('tvTimebar');
+    if (!bar || !ctx) return;
+    if (ctx.stage === 'idle') {
+      bar.innerHTML = ctx.canEdit ? `
+        <div class="tv-start">
+          <div class="tv-start__text">
+            <b>La visita aún no ha iniciado</b>
+            <span>Al iniciar se registra la hora y la ubicación del equipo (el navegador pedirá permiso; se guarda solo en esta ficha). Después se habilita el formato.</span>
+          </div>
+          <button type="button" class="btn btn--primary tv-start__btn" onclick="TechVisit.startVisit()">${UI.icon('play')}<span>Iniciar visita</span></button>
+        </div>` : `<div class="callout">${UI.icon('clock')}<div>La visita aún no ha iniciado.</div></div>`;
+    } else if (ctx.stage === 'done') {
+      bar.innerHTML = '';
+    } else {
+      bar.innerHTML = `
+        <div class="tv-clock">
+          <span class="tv-clock__icon">${UI.icon('timer')}</span>
+          <div class="tv-clock__main">
+            ${ctx.startedAt
+              ? `<small>En curso desde ${esc(Utils.formatTime12h(timeOf(ctx.startedAt)))} · ${esc(Utils.formatDateShort(dateOf(ctx.startedAt)))}</small><b id="tvElapsed">${esc(clock(Date.now() - Date.parse(ctx.startedAt)))}</b>`
+              : '<small>Visita registrada antes del control de tiempos</small><b>Sin hora de inicio</b>'}
+          </div>
+          <div class="tv-clock__loc">${locationHtml(ctx.location)}</div>
+        </div>`;
+    }
+    UI.refreshIcons();
+  }
+
+  function renderFoot() {
+    const foot = document.getElementById('tvFoot');
+    if (!foot || !ctx) return;
+    const del = ctx.visitId && ctx.canEdit ? `<button type="button" class="btn btn--danger-ghost" onclick="TechVisit.remove()">${UI.icon('trash-2')}<span>Eliminar</span></button>` : '';
+    let actions = '';
+    if (ctx.stage === 'idle') {
+      actions = `<button type="button" class="btn" data-close-modal>Cancelar</button>
+        ${ctx.canEdit ? `<button type="button" class="btn btn--primary" onclick="TechVisit.startVisit()">${UI.icon('play')}<span>Iniciar visita</span></button>` : ''}`;
+    } else if (ctx.stage === 'work') {
+      actions = `<button type="button" class="btn" data-close-modal>${ctx.canEdit ? 'Cerrar' : 'Cerrar'}</button>
+        ${ctx.canEdit ? `<button type="button" class="btn" onclick="TechVisit.saveDraft()">${UI.icon('save')}<span>Guardar avance</span></button>
+        <button type="button" class="btn btn--primary" onclick="TechVisit.review()">${UI.icon('clipboard-check')}<span>Revisar y firmar</span></button>` : ''}`;
+    } else if (ctx.stage === 'review') {
+      actions = `<button type="button" class="btn" data-close-modal>Cerrar</button>
+        <button type="button" class="btn" onclick="TechVisit.backToEdit()">${UI.icon('arrow-left')}<span>Volver a editar</span></button>
+        <button type="button" class="btn btn--primary" onclick="TechVisit.finish()">${UI.icon('pen-line')}<span>Finalizar visita</span></button>`;
+    } else {
+      actions = `<button type="button" class="btn" data-close-modal>Cerrar</button>
+        <button type="button" class="btn btn--primary" id="tvPdfBtn" onclick="TechVisit.downloadPdf()">${UI.icon('file-down')}<span>Descargar PDF</span></button>`;
+    }
+    foot.innerHTML = `${del}<div class="drawer__foot-group" style="margin-left:auto">${actions}</div>`;
+    UI.refreshIcons();
+  }
+
+  // ---------------- Tiempo ----------------
+  let timer = null;
+  function startTimer() {
+    stopTimer();
+    timer = setInterval(() => {
+      const el = document.getElementById('tvElapsed');
+      if (!ctx || !ctx.startedAt || !UI.isModalOpen(MODAL_ID)) { stopTimer(); return; }
+      if (el) el.textContent = clock(Date.now() - Date.parse(ctx.startedAt));
+    }, 1000);
+  }
+  function stopTimer() {
+    if (timer) clearInterval(timer);
+    timer = null;
+  }
+
+  // YYYY-MM-DD en la hora local del equipo (no en UTC)
+  function dateOf(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function timeOf(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  // 01:05:09
+  function clock(ms) {
+    const t = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+    return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map(n => String(n).padStart(2, '0')).join(':');
+  }
+
+  // "1 h 05 min" · "12 min" · "45 s"
+  function durationLabel(ms) {
+    const t = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+    const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60;
+    if (h) return `${h} h ${String(m).padStart(2, '0')} min`;
+    if (m) return `${m} min${s ? ' ' + s + ' s' : ''}`;
+    return `${s} s`;
+  }
+
+  // ---------------- Ubicación ----------------
+  function getLocation() {
+    return new Promise(resolve => {
+      if (!('geolocation' in navigator)) { resolve({ error: 'Este equipo no permite obtener la ubicación' }); return; }
+      navigator.geolocation.getCurrentPosition(
+        pos => resolve({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+          accuracy: Math.round(pos.coords.accuracy || 0),
+          at: Utils.nowISO()
+        }),
+        err => resolve({ error: err && err.code === 1 ? 'Ubicación no autorizada en el navegador' : 'No se pudo obtener la ubicación' }),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+  }
+
+  // ---------------- Etapas ----------------
+  async function startVisit() {
+    if (!ctx || !ctx.canEdit || ctx.stage !== 'idle') return;
+    ctx.stage = 'work';
+    ctx.startedAt = Utils.nowISO();
+    ctx.location = { pending: true };
+    const dateInput = document.getElementById('tvDate');
+    if (dateInput) dateInput.value = dateOf(ctx.startedAt);
+    document.getElementById('tvWork').disabled = false;
+    persist({ status: 'en_curso' });
+    renderTimebar();
+    renderFoot();
+    startTimer();
+    UI.toast('Visita iniciada. Ya puedes diligenciar el formato.');
+    const myCtx = ctx;
+    const { entityType, entityId, visitId } = myCtx;
+    const loc = await getLocation();
+    // Se guarda solo la ubicación en SU visita (aunque el modal se haya cerrado o se abriera otra)
+    saveLocation(entityType, entityId, visitId, loc);
+    if (ctx !== myCtx || !UI.isModalOpen(MODAL_ID)) return;
+    ctx.location = loc;
+    renderTimebar();
+  }
+
+  function saveLocation(entityType, entityId, visitId, loc) {
+    const model = CrmService.modelFor(entityType);
+    const entity = model.get(entityId);
+    if (!entity || !visitId) return;
+    const visits = visitsOf(entity).map(v => (v.id === visitId ? { ...v, location: loc, updatedAt: Utils.nowISO() } : v));
+    model.update(entityId, { technicalVisits: visits });
+    refreshDrawer(entityType, entityId);
+  }
+
+  // Guarda el estado actual de la visita en el registro (crea la visita si no existe)
+  function persist(extra = {}) {
+    const model = CrmService.modelFor(ctx.entityType);
+    const entity = model && model.get(ctx.entityId);
+    if (!entity) return null;
+    const now = Utils.nowISO();
+    const visits = visitsOf(entity).map(v => ({ ...v }));
+    const answers = ctx.stage === 'idle' ? {} : (ctx.answers || collect());
+    const base = {
+      area: ctx.area || '',
+      date: Forms.value('tvDate') || Utils.todayISO(),
+      answers,
+      startedAt: ctx.startedAt || '',
+      location: ctx.location && !ctx.location.pending ? ctx.location : null,
+      updatedAt: now
+    };
+    const idx = visits.findIndex(v => v.id === ctx.visitId);
+    let record;
+    if (idx >= 0) {
+      record = { ...visits[idx], ...base, ...extra };
+      visits[idx] = record;
+    } else {
+      record = {
+        id: Utils.uid('TV'),
+        appointmentId: ctx.appointmentId || '',
+        createdBy: (Session.current() || {}).name || '',
+        createdById: Session.uid() || '',
+        createdAt: now,
+        ...base,
+        ...extra
+      };
+      visits.unshift(record);
+      ctx.visitId = record.id;
+    }
+    // Firestore admite documentos de hasta 1 MiB: se deja margen para el resto de la ficha
+    if (JSON.stringify(visits).length > MAX_VISITS_BYTES) {
+      UI.toast('La ficha ya no admite más información de visitas técnicas. Reduce textos o elimina visitas antiguas.', 'error');
+      return false;
+    }
+    model.update(entity.id, { technicalVisits: visits });
+    refreshDrawer(ctx.entityType, ctx.entityId);
+    return record;
+  }
+
+  function saveDraft() {
+    if (!ctx || !ctx.canEdit || ctx.stage !== 'work') return;
+    ctx.answers = null;
+    const rec = persist({ status: 'en_curso' });
+    if (rec === false) return;
+    if (!rec) { UI.toast('El registro ya no existe.', 'error'); return; }
+    UI.closeModal(MODAL_ID);
+    stopTimer();
+    ctx = null;
+    UI.toast('Avance guardado. La visita sigue en curso.');
+  }
+
+  function review() {
+    if (!ctx || !ctx.canEdit || ctx.stage !== 'work') return;
+    if (!ctx.area) { UI.toast('Elige el área de la visita técnica.', 'error'); return; }
+    const answers = collect();
+    if (!Object.keys(answers).length) { UI.toast('La lista de chequeo está vacía.', 'error'); return; }
+    ctx.answers = answers;
+    ctx.drafts[ctx.area] = answers;
+    ctx.stage = 'review';
+    persist({ status: 'en_curso' });
+    const entity = CrmService.findEntity(ctx.entityType, ctx.entityId) || {};
+    document.getElementById('tvWork').hidden = true;
+    const box = document.getElementById('tvReview');
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="tv-step__title"><span class="qe-step">3</span>Revisión con el cliente</div>
+      ${factsHtml({ startedAt: ctx.startedAt, location: ctx.location, live: true })}
+      <div class="tv-review__summary">${summaryHtml({ area: ctx.area, answers })}</div>
+      <div class="tv-sign">
+        <div class="tv-step__title"><span class="qe-step">4</span>Firma del cliente</div>
+        <p class="muted" style="font-size:var(--fs-sm); margin-bottom:10px">El cliente revisa el resumen anterior y firma en señal de conformidad con la información de la visita.</p>
+        <div class="form-grid">
+          <div class="field"><label for="tvSignName">Nombre de quien firma *</label><input type="text" id="tvSignName" value="${esc(entity.contactPerson || '')}"></div>
+          <div class="field"><label for="tvSignId">C.C. / NIT</label><input type="text" id="tvSignId" placeholder="Opcional"></div>
+        </div>
+        <div class="tv-sign__pad">
+          <canvas id="tvSignCanvas" aria-label="Firma del cliente"></canvas>
+          <span class="tv-sign__hint">Firme aquí con el dedo o el mouse</span>
+          <button type="button" class="btn btn--sm tv-sign__clear" onclick="TechVisit.clearSignature()">${UI.icon('eraser')}<span>Borrar firma</span></button>
+        </div>
+      </div>`;
+    renderFoot();
+    UI.refreshIcons();
+    ctx.pad = new SignaturePad(document.getElementById('tvSignCanvas'));
+    box.scrollIntoView({ block: 'start' });
+  }
+
+  function clearSignature() {
+    if (ctx && ctx.pad) ctx.pad.clear();
+  }
+
+  function backToEdit() {
+    if (!ctx || ctx.stage !== 'review') return;
+    ctx.stage = 'work';
+    ctx.answers = null;
+    ctx.pad = null;
+    document.getElementById('tvReview').hidden = true;
+    document.getElementById('tvReview').innerHTML = '';
+    document.getElementById('tvWork').hidden = false;
+    renderFoot();
+  }
+
+  async function finish() {
+    if (!ctx || !ctx.canEdit || ctx.stage !== 'review') return;
+    const name = Forms.value('tvSignName');
+    if (!name) { UI.toast('Escribe el nombre de quien firma.', 'error'); return; }
+    if (!ctx.pad || ctx.pad.isEmpty()) { UI.toast('Falta la firma del cliente.', 'error'); return; }
+    const dataUrl = ctx.pad.toDataURL();
+    if (dataUrl.length > MAX_SIGNATURE_BYTES) { UI.toast('La firma es demasiado grande. Bórrala y firma de nuevo.', 'error'); return; }
+    const markBox = document.getElementById('tvMarkAttended');
+    const markAttended = !!(markBox && markBox.checked && ctx.appointmentId && AppointmentModel.get(ctx.appointmentId));
+    if (markAttended && !(await AssignmentService.confirmAttended(ctx.appointmentId))) return;
+
+    const finishedAt = Utils.nowISO();
+    const durationMs = ctx.startedAt ? Date.parse(finishedAt) - Date.parse(ctx.startedAt) : null;
+    const record = persist({
+      status: 'finalizada',
+      finishedAt,
+      durationMs,
+      signature: { name, idNumber: Forms.value('tvSignId'), dataUrl, at: finishedAt }
+    });
+    if (record === false) return;
+    if (!record) { UI.toast('El registro ya no existe.', 'error'); return; }
+    if (markAttended) CrmService.markAttended(ctx.appointmentId, ctx.entityType, ctx.entityId);
+    stopTimer();
+    ctx.stage = 'done';
+    ctx.readonly = true;
+    ctx.pad = null;
+    renderDone(record);
+    renderTimebar();
+    renderFoot();
+    refreshDrawer(ctx.entityType, ctx.entityId);
+    UI.toast(`Visita finalizada y firmada · ${durationMs !== null ? durationLabel(durationMs) : 'sin hora de inicio'}.`);
+  }
+
+  // Datos de tiempo y ubicación (revisión, visita finalizada)
+  function factsHtml({ startedAt, finishedAt, durationMs, location, live = false }) {
+    const fact = (label, value) => `<div class="tv-fact"><small>${label}</small><b>${value}</b></div>`;
+    const startTxt = startedAt ? `${esc(Utils.formatTime12h(timeOf(startedAt)))} · ${esc(Utils.formatDateShort(dateOf(startedAt)))}` : 'Sin registro';
+    let elapsed;
+    if (live) elapsed = startedAt ? `<span id="tvElapsedReview">${esc(durationLabel(Date.now() - Date.parse(startedAt)))}</span> <small class="muted">(al momento de revisar)</small>` : '—';
+    else elapsed = durationMs !== null && durationMs !== undefined ? esc(durationLabel(durationMs)) : '—';
+    return `
+      <div class="tv-facts">
+        ${fact('Inicio', startTxt)}
+        ${finishedAt ? fact('Finalización', `${esc(Utils.formatTime12h(timeOf(finishedAt)))} · ${esc(Utils.formatDateShort(dateOf(finishedAt)))}`) : ''}
+        ${fact(live ? 'Tiempo transcurrido' : 'Duración de la visita', elapsed)}
+        ${fact('Ubicación al iniciar', locationHtml(location) || 'Sin registro')}
+      </div>`;
+  }
+
+  function renderDone(v) {
+    const box = document.getElementById('tvReview');
+    const work = document.getElementById('tvWork');
+    if (!box || !v) return;
+    if (work) work.hidden = true;
+    const form = formOf(v.area);
+    const sig = v.signature || {};
+    const img = Utils.safeDataImage(sig.dataUrl);
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="tv-done-banner">${UI.icon('badge-check')}<div><b>Visita finalizada y firmada</b><span>${form ? esc(form.label) + ' · ' + esc(form.code) : ''}${v.createdBy ? ' · realizada por ' + esc(v.createdBy) : ''}</span></div></div>
+      ${factsHtml(v)}
+      <div class="tv-review__summary">${summaryHtml(v)}</div>
+      <div class="tv-sign tv-sign--done">
+        <small>Firma del cliente</small>
+        ${img ? `<img src="${img}" alt="Firma del cliente">` : '<p class="muted">Sin firma</p>'}
+        <b>${esc(sig.name || '')}</b>
+        ${sig.idNumber ? `<span>C.C. / NIT ${esc(sig.idNumber)}</span>` : ''}
+        ${sig.at ? `<span>Firmado el ${esc(Utils.formatDateShort(dateOf(sig.at)))} · ${esc(Utils.formatTime12h(timeOf(sig.at)))}</span>` : ''}
+      </div>`;
+    UI.refreshIcons();
+  }
+
+  async function downloadPdf(entityType, entityId, visitId) {
+    const type = entityType || (ctx && ctx.entityType);
+    const id = entityId || (ctx && ctx.entityId);
+    const vid = visitId || (ctx && ctx.visitId);
+    const entity = CrmService.findEntity(type, id);
+    const visit = entity && visitsOf(entity).find(v => v.id === vid);
+    if (!visit) { UI.toast('No se encontró la visita.', 'error'); return; }
+    const btn = document.getElementById('tvPdfBtn');
+    if (btn) btn.disabled = true;
+    UI.toast('Generando el PDF…', 'info');
+    try {
+      await TechVisitReport.download(entity, visit);
+    } catch (err) {
+      console.error(err);
+      UI.toast('No se pudo generar el PDF.', 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function downloadFromButton(btn) {
+    const d = btn.dataset;
+    downloadPdf(d.type, d.id, d.visit);
   }
 
   // Botones de la ficha: los ids viajan en atributos data-*
@@ -465,61 +844,9 @@ const TechVisit = (() => {
     return answers;
   }
 
-  // ---------------- Guardar / eliminar ----------------
-  async function save() {
-    if (!ctx || ctx.readonly) return;
-    if (!ctx.area) {
-      UI.toast('Elige el área de la visita técnica.', 'error');
-      return;
-    }
-    const answers = collect();
-    if (!Object.keys(answers).length) {
-      UI.toast('La lista de chequeo está vacía.', 'error');
-      return;
-    }
-    const model = CrmService.modelFor(ctx.entityType);
-    const entity = model && model.get(ctx.entityId);
-    if (!entity) {
-      UI.toast('El registro ya no existe.', 'error');
-      return;
-    }
-    const markBox = document.getElementById('tvMarkAttended');
-    const markAttended = !!(markBox && markBox.checked && ctx.appointmentId);
-    if (markAttended && !(await AssignmentService.confirmAttended(ctx.appointmentId))) return;
-
-    const now = Utils.nowISO();
-    const visits = visitsOf(entity).map(v => ({ ...v }));
-    const date = Forms.value('tvDate') || Utils.todayISO();
-    const idx = visits.findIndex(v => v.id === ctx.visitId);
-    if (idx >= 0) {
-      visits[idx] = { ...visits[idx], area: ctx.area, date, answers, updatedAt: now };
-    } else {
-      visits.unshift({
-        id: Utils.uid('TV'),
-        appointmentId: ctx.appointmentId || '',
-        area: ctx.area,
-        date,
-        answers,
-        createdBy: (Session.current() || {}).name || '',
-        createdById: Session.uid() || '',
-        createdAt: now,
-        updatedAt: now
-      });
-    }
-    model.update(entity.id, { technicalVisits: visits });
-    if (markAttended && AppointmentModel.get(ctx.appointmentId)) CrmService.markAttended(ctx.appointmentId, ctx.entityType, ctx.entityId);
-
-    const form = formOf(ctx.area);
-    const company = entity.company;
-    const { entityType, entityId } = ctx;
-    UI.closeModal(MODAL_ID);
-    ctx = null;
-    refreshDrawer(entityType, entityId);
-    UI.toast(`Visita técnica (${form.label}) guardada en ${company}. La verás en su ficha al cotizar.`);
-  }
-
+  // ---------------- Eliminar ----------------
   async function remove() {
-    if (!ctx || ctx.readonly || !ctx.visitId) return;
+    if (!ctx || !ctx.canEdit || !ctx.visitId) return;
     const ok = await UI.confirm({
       title: '¿Eliminar esta visita técnica?',
       message: 'Se borrará la lista de chequeo diligenciada de este registro.',
@@ -531,6 +858,7 @@ const TechVisit = (() => {
     const entity = model && model.get(ctx.entityId);
     if (entity) model.update(entity.id, { technicalVisits: visitsOf(entity).filter(v => v.id !== ctx.visitId) });
     const { entityType, entityId } = ctx;
+    stopTimer();
     UI.closeModal(MODAL_ID);
     ctx = null;
     refreshDrawer(entityType, entityId);
@@ -598,20 +926,32 @@ const TechVisit = (() => {
     }).join('')}</dl>`;
   }
 
+  const NO_AREA = { label: 'Área por elegir', code: '', icon: 'clipboard-check', tone: '' };
+
+  function statusBadge(v) {
+    if (v.status === 'finalizada') return UI.badge(v.durationMs !== null && v.durationMs !== undefined ? `Firmada · ${durationLabel(v.durationMs)}` : 'Firmada', 'green');
+    if (v.status === 'en_curso') return UI.badge('En curso', 'amber');
+    return '';
+  }
+
   function visitCard(entityType, entity, v, { open: isOpen = false, actions = true } = {}) {
-    const form = formOf(v.area);
-    if (!form) return '';
+    const form = formOf(v.area) || NO_AREA;
+    const canEdit = Session.is('admin', 'gerente');
+    const done = v.status === 'finalizada';
+    const ids = `data-type="${esc(entityType)}" data-id="${esc(entity.id)}" data-visit="${esc(v.id)}"`;
+    const openLabel = done || !canEdit ? 'Ver' : (v.status === 'en_curso' ? 'Continuar visita' : 'Ver / editar');
     return `
       <details class="tv-card" ${isOpen ? 'open' : ''}>
         <summary class="tv-card__head">
           <span class="tv-card__icon tv-area--${form.tone}">${UI.icon(form.icon)}</span>
-          <span class="tv-card__main"><b>${esc(form.label)} <small>${esc(form.code)}</small></b><small>${esc(Utils.formatDateShort(v.date))}${v.createdBy ? ' · ' + esc(v.createdBy) : ''}</small></span>
+          <span class="tv-card__main"><b>${esc(form.label)} <small>${esc(form.code)}</small></b><small>${esc(Utils.formatDateShort(v.date))}${v.createdBy ? ' · ' + esc(v.createdBy) : ''}</small>${statusBadge(v) ? `<span class="tv-card__badge">${statusBadge(v)}</span>` : ''}</span>
           ${UI.icon('chevron-down', 'class="tv-card__chev"')}
         </summary>
         <div class="tv-card__body">
           ${summaryHtml(v)}
           ${actions ? `<div class="tv-card__actions">
-            <button type="button" class="btn btn--sm" data-type="${esc(entityType)}" data-id="${esc(entity.id)}" data-visit="${esc(v.id)}" onclick="TechVisit.openFromButton(this)">${UI.icon(Session.is('admin', 'gerente') ? 'pencil' : 'eye')}<span>${Session.is('admin', 'gerente') ? 'Ver / editar' : 'Ver'}</span></button>
+            ${done ? `<button type="button" class="btn btn--sm" ${ids} onclick="TechVisit.downloadFromButton(this)">${UI.icon('file-down')}<span>PDF</span></button>` : ''}
+            <button type="button" class="btn btn--sm ${!done && canEdit ? 'btn--soft' : ''}" ${ids} onclick="TechVisit.openFromButton(this)">${UI.icon(done || !canEdit ? 'eye' : 'pencil')}<span>${openLabel}</span></button>
           </div>` : ''}
         </div>
       </details>`;
@@ -627,8 +967,8 @@ const TechVisit = (() => {
         <div class="panel__title">${UI.icon('clipboard-check')}Visita técnica${visits.length > 1 ? `s (${visits.length})` : ''}</div>
         ${visits.length
           ? `<div class="tv-cards">${visits.map((v, i) => visitCard(entityType, entity, v, { open: i === 0 })).join('')}</div>`
-          : '<p class="muted" style="font-size:var(--fs-sm)">Aún no hay lista de chequeo. Se diligencia al abrir la notificación de la visita técnica, o aquí mismo.</p>'}
-        ${canEdit ? `<button type="button" class="btn btn--sm ${visits.length ? '' : 'btn--primary'}" style="margin-top:12px" data-type="${esc(entityType)}" data-id="${esc(entity.id)}" onclick="TechVisit.openFromButton(this)">${UI.icon('clipboard-plus')}<span>${visits.length ? 'Otra visita técnica' : 'Diligenciar visita técnica'}</span></button>` : ''}
+          : '<p class="muted" style="font-size:var(--fs-sm)">Aún no hay visita técnica. Se inicia al abrir la notificación de la visita, o aquí mismo.</p>'}
+        ${canEdit ? `<button type="button" class="btn btn--sm ${visits.length ? '' : 'btn--primary'}" style="margin-top:12px" data-type="${esc(entityType)}" data-id="${esc(entity.id)}" onclick="TechVisit.openFromButton(this)">${UI.icon('clipboard-plus')}<span>${visits.length ? 'Otra visita técnica' : 'Iniciar visita técnica'}</span></button>` : ''}
       </div>`;
   }
 
@@ -652,12 +992,14 @@ const TechVisit = (() => {
     const done = visitsOf(entity).find(v => v.appointmentId === h.id);
     // En clientes solo se consulta la que traía como prospecto (sus visitas son operativas, no pre-cotización)
     if (!done && (entityType !== 'prospect' || !Session.is('admin', 'gerente'))) return '';
-    return `<button class="btn btn--sm ${done ? '' : 'btn--soft'}" data-type="${esc(entityType)}" data-id="${esc(entity.id)}" data-apt="${esc(h.id)}" onclick="TechVisit.openFromButton(this)">${UI.icon(done ? 'clipboard-check' : 'clipboard-pen')}<span>${done ? 'Checklist' : 'Llenar checklist'}</span></button>`;
+    const label = !done ? 'Iniciar visita' : done.status === 'finalizada' ? 'Visita firmada' : 'Continuar visita';
+    return `<button class="btn btn--sm ${done && done.status === 'finalizada' ? '' : 'btn--soft'}" data-type="${esc(entityType)}" data-id="${esc(entity.id)}" data-apt="${esc(h.id)}" onclick="TechVisit.openFromButton(this)">${UI.icon(!done ? 'play' : done.status === 'finalizada' ? 'badge-check' : 'clipboard-pen')}<span>${label}</span></button>`;
   }
 
   return {
     isTechnicalType, applies, visitsOf, open, openFromButton, openFromAppointment, pickArea, syncQty, toggleRadio,
     addItem, addSection, addOption, removeRow, removeSection, recalc,
-    save, remove, summaryRows, panelHtml, quoteReferenceHtml, historyButton
+    startVisit, saveDraft, review, backToEdit, finish, clearSignature, downloadPdf, downloadFromButton,
+    remove, summaryRows, summaryHtml, formOf, durationLabel, timeOf, dateOf, panelHtml, quoteReferenceHtml, historyButton
   };
 })();
