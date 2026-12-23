@@ -9,10 +9,7 @@ const AppConfig = Object.freeze({
     commercialDirector: 'Diego Martinez',
     phone: '3203414088',
     email: 'comercial@ambisoluciones.com',
-    // Datos del formato "Registro de actividades"
-    nit: '901372659-7',
-    servicePhone: '3003279878',
-    serviceEmail: 'gerencia@ambisoluciones.com'
+    nit: '901372659-7'
   },
 
   // Roles del sistema: qué módulos ve cada uno y con cuál inicia

@@ -147,7 +147,7 @@ const ServiceReport = (() => {
           </table>
         </div>
         ${P.GAP}
-        ${P.para(`<span style="font-size:9pt">Cualquier duda o inquietud referente al servicio puede comunicarla a nuestro teléfono <b>${company.servicePhone}</b> o al correo <b>${company.serviceEmail}</b>.</span>`, 'tl')}
+        ${P.para(`<span style="font-size:9pt">Cualquier duda o inquietud referente al servicio puede comunicarla a nuestro teléfono <b>${company.phone}</b> o al correo <b>${company.email}</b>.</span>`, 'tl')}
       </div>`;
   }
 
