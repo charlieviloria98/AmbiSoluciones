@@ -41,6 +41,8 @@ Los permisos se aplican en `firestore.rules`: aunque alguien manipule la aplicac
 ### Visita técnica antes de cotizar
 - Al abrir la notificación o el recordatorio de una **Visita técnica de inspección** de un prospecto aparece el módulo **Visita técnica**: se elige el área (**Control de plagas · AMB**, **Servicio integral de aseo · AMIU** o **Asesorías y consultorías · AMBC**) y se diligencia su lista de chequeo (formatos en `js/config/tech-visit.forms.js`).
 - También se abre desde el histórico de citas de la ficha (*Llenar checklist* / *Checklist*) o con *Diligenciar visita técnica* en el panel **Visita técnica**.
+- Control de plagas usa el formato **V2** (áreas y personal, servicios y plagas, productos, equipos e insumos, logística y viáticos con total de hotel automático).
+- Ningún formato es cerrado: cada grupo de casillas tiene **Añadir opción**, cada sección **Añadir ítem**, las preguntas de una sola respuesta tienen **Otra**, y al final **Añadir checklist** crea una sección nueva con sus propios ítems.
 - Lo diligenciado queda en la ficha del prospecto, aparece como referencia al crear la cotización (no sale en el PDF) y acompaña al registro cuando se convierte en cliente.
 
 > Las facturas son pre-facturas o cuentas de cobro. La factura electrónica válida ante la DIAN se expide en el proveedor tecnológico autorizado. Los cálculos de nómina, impuestos y estados financieros son de apoyo y deben ser revisados por el contador público.

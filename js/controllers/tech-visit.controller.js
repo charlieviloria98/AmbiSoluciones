@@ -164,17 +164,102 @@ const TechVisit = (() => {
       return;
     }
     const draft = ctx.drafts[ctx.area] || null;
+    const extras = (draft && draft.__extra) || {};
+    const customSections = (draft && Array.isArray(draft.__sections)) ? draft.__sections : [];
     box.innerHTML = `
       <div class="tv-step__title tv-step__title--form"><span class="qe-step">2</span>${esc(form.title)}</div>
       ${form.sections.map((s, i) => `
-        <section class="tv-section">
+        <section class="tv-section" data-section="${esc(sectionId(s, i))}">
           <h4 class="tv-section__title">${i + 1}. ${esc(s.title)}</h4>
-          <div class="form-grid">${s.fields.map(f => fieldHtml(f, draft ? draft[f.key] : (f.prefill ? prefillValue(f.prefill) : undefined))).join('')}</div>
-        </section>`).join('')}`;
+          <div class="tv-section__body">
+            <div class="form-grid">${s.fields.map(f => fieldHtml(f, draft ? draft[f.key] : (f.prefill ? prefillValue(f.prefill) : undefined))).join('')}</div>
+            ${extrasBlockHtml(extras[sectionId(s, i)])}
+          </div>
+        </section>`).join('')}
+      <div id="tvCustomSections">${customSections.map(cs => customSectionHtml(cs)).join('')}</div>
+      ${ctx.readonly ? '' : `<button type="button" class="tv-add tv-add--section" onclick="TechVisit.addSection()">${UI.icon('list-plus')}<span>Añadir checklist (sección nueva)</span></button>`}`;
     if (ctx.readonly) box.querySelectorAll('input, textarea, select').forEach(el => { el.disabled = true; });
+    markManualTotals(form, box);
     UI.refreshIcons();
   }
 
+  // Un total guardado que no coincide con su cálculo se escribió a mano: no se recalcula encima
+  function markManualTotals(form, root) {
+    form.sections.forEach(s => s.fields.forEach(f => {
+      if (!f.calc) return;
+      const target = root.querySelector(`[data-tv="${f.key}"]`);
+      if (!target || !target.value) return;
+      const product = f.calc.reduce((acc, k) => {
+        const el = root.querySelector(`[data-tv="${k}"]`);
+        return acc * (el ? Utils.parseMoney(el.value) : 0);
+      }, 1);
+      if (Utils.parseMoney(target.value) !== product) target.dataset.manual = '1';
+    }));
+  }
+
+  function sectionId(s, i) {
+    return s.id || `s${i + 1}`;
+  }
+
+  // ---- Ítems añadidos por el usuario (casilla · concepto · detalle) ----
+  function extraRowHtml(row = {}) {
+    return `
+      <div class="tv-extra" data-extra-row>
+        <input type="checkbox" ${row.done !== false ? 'checked' : ''} aria-label="Marcar ítem">
+        <input type="text" class="input input--sm" data-extra-label value="${esc(row.label || '')}" placeholder="Ítem / concepto">
+        <input type="text" class="input input--sm" data-extra-value value="${esc(row.value || '')}" placeholder="Detalle, cantidad o valor">
+        ${ctx.readonly ? '' : `<button type="button" class="icon-btn icon-btn--sm" onclick="TechVisit.removeRow(this)" data-tip="Quitar">${UI.icon('x')}</button>`}
+      </div>`;
+  }
+
+  function extrasBlockHtml(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    return `
+      <div class="tv-extras" data-extras>${list.map(r => extraRowHtml(r)).join('')}</div>
+      ${ctx.readonly ? '' : `<button type="button" class="tv-add" onclick="TechVisit.addItem(this)">${UI.icon('plus')}<span>Añadir ítem</span></button>`}`;
+  }
+
+  function customSectionHtml(cs = {}) {
+    return `
+      <section class="tv-section tv-section--custom" data-custom-section>
+        <div class="tv-section__title tv-section__title--custom">
+          ${UI.icon('list-checks')}
+          <input type="text" data-custom-title value="${esc(cs.title || '')}" placeholder="Nombre del checklist (ej: Cuarto de basuras)">
+          ${ctx.readonly ? '' : `<button type="button" class="icon-btn icon-btn--sm" onclick="TechVisit.removeSection(this)" data-tip="Quitar sección">${UI.icon('trash-2')}</button>`}
+        </div>
+        <div class="tv-section__body">${extrasBlockHtml(cs.rows && cs.rows.length ? cs.rows : [{}])}</div>
+      </section>`;
+  }
+
+  function addItem(btn) {
+    const list = btn.previousElementSibling;
+    if (!list) return;
+    list.insertAdjacentHTML('beforeend', extraRowHtml());
+    UI.refreshIcons();
+    const input = list.lastElementChild.querySelector('[data-extra-label]');
+    if (input) input.focus();
+  }
+
+  function addSection() {
+    const box = document.getElementById('tvCustomSections');
+    if (!box) return;
+    box.insertAdjacentHTML('beforeend', customSectionHtml());
+    UI.refreshIcons();
+    const input = box.lastElementChild.querySelector('[data-custom-title]');
+    if (input) input.focus();
+  }
+
+  function removeRow(btn) {
+    const row = btn.closest('[data-extra-row], [data-custom-option]');
+    if (row) row.remove();
+  }
+
+  function removeSection(btn) {
+    const sec = btn.closest('[data-custom-section]');
+    if (sec) sec.remove();
+  }
+
+  // ---- Campos ----
   function fieldHtml(f, value) {
     const id = `tv_${f.key}`;
     const span = f.span ? 'span-2' : '';
@@ -182,11 +267,13 @@ const TechVisit = (() => {
       case 'textarea':
         return `<div class="field ${span}"><label for="${id}">${esc(f.label)}</label><textarea id="${id}" data-tv="${f.key}" rows="3">${esc(value || '')}</textarea></div>`;
       case 'number':
-        return `<div class="field ${span}"><label for="${id}">${esc(f.label)}</label><input type="number" min="0" step="any" inputmode="decimal" id="${id}" data-tv="${f.key}" value="${esc(value || '')}"></div>`;
+        return `<div class="field ${span}"><label for="${id}">${esc(f.label)}</label><input type="number" min="0" step="any" inputmode="decimal" id="${id}" data-tv="${f.key}" value="${esc(value || '')}" ${calcHook(f)}></div>`;
+      case 'money':
+        return `<div class="field ${span}"><label for="${id}">${esc(f.label)}</label><input type="text" inputmode="numeric" id="${id}" data-tv="${f.key}" value="${esc(value || '')}" placeholder="$ 0" oninput="Forms.moneyInput(this); TechVisit.recalc(this)" ${f.calc ? 'data-calc-target' : ''}></div>`;
       case 'yesno':
-        return radioHtml(f, ['Sí', 'No'], value, span);
+        return radioHtml(f, ['Sí', 'No'], value, span, false);
       case 'radio':
-        return radioHtml(f, f.options, value, span);
+        return radioHtml(f, f.options, value, span, true);
       case 'checks':
         return checksHtml(f, value || {}, span);
       default:
@@ -194,25 +281,71 @@ const TechVisit = (() => {
     }
   }
 
-  function radioHtml(f, options, value, span) {
+  // Los campos que alimentan un total (ej: días × valor día de hotel) lo recalculan al escribir
+  function calcHook(f) {
+    return f.feeds ? 'oninput="TechVisit.recalc(this)"' : '';
+  }
+
+  function recalc(input) {
+    const form = formOf(ctx && ctx.area);
+    const root = document.getElementById('tvForm');
+    if (!form || !root) return;
+    form.sections.forEach(s => s.fields.forEach(f => {
+      if (!f.calc) return;
+      if (input && input.dataset.tv === f.key) { input.dataset.manual = input.value ? '1' : ''; return; }
+      const target = root.querySelector(`[data-tv="${f.key}"]`);
+      if (!target || target.dataset.manual === '1') return;
+      const nums = f.calc.map(k => {
+        const el = root.querySelector(`[data-tv="${k}"]`);
+        return el ? Utils.parseMoney(el.value) : 0;
+      });
+      const total = nums.every(n => n > 0) ? nums.reduce((a, b) => a * b, 1) : 0;
+      target.value = total ? Utils.formatMoney(total) : '';
+    }));
+  }
+
+  function radioHtml(f, options, value, span, allowOther) {
+    const hasValue = value !== undefined && value !== null && value !== '';
+    const isOther = allowOther && hasValue && !options.includes(value);
     return `
       <div class="field ${span}" data-tv-radio="${f.key}">
         <span class="field__label">${esc(f.label)}</span>
         <div class="tv-choices">
           ${options.map(o => `<label class="tv-choice"><input type="radio" name="tv_${f.key}" value="${esc(o)}" ${value === o ? 'checked' : ''} onclick="TechVisit.toggleRadio(this)"><span>${esc(o)}</span></label>`).join('')}
+          ${allowOther ? `
+            <label class="tv-choice"><input type="radio" name="tv_${f.key}" value="${OTHER}" ${isOther ? 'checked' : ''} onclick="TechVisit.toggleRadio(this)"><span>${UI.icon('plus')}Otra</span></label>
+            <input type="text" class="input input--sm tv-choice-other" data-radio-other value="${esc(isOther ? value : '')}" placeholder="¿Cuál?" ${isOther ? '' : 'hidden'}>` : ''}
         </div>
       </div>`;
   }
 
+  function checkRowHtml(f, label, { checked = false, qty = '', custom = false } = {}) {
+    const qtyHtml = f.qty ? `<span class="tv-qty"><input type="number" min="0" step="any" inputmode="decimal" data-qty value="${esc(qty || '')}" ${checked ? '' : 'disabled'} placeholder="0"><small>${esc(f.qty)}</small></span>` : '';
+    if (custom) {
+      return `
+        <div class="tv-check tv-check--custom ${f.qty ? 'tv-check--qty' : ''}" data-custom-option>
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="TechVisit.syncQty(this)">
+          <input type="text" class="input input--sm" data-option-label value="${esc(label)}" placeholder="Nueva opción">
+          ${qtyHtml}
+          ${ctx.readonly ? '' : `<button type="button" class="icon-btn icon-btn--sm" onclick="TechVisit.removeRow(this)" data-tip="Quitar">${UI.icon('x')}</button>`}
+        </div>`;
+    }
+    return `
+      <label class="tv-check ${f.qty ? 'tv-check--qty' : ''}">
+        <input type="checkbox" value="${esc(label)}" ${checked ? 'checked' : ''} onchange="TechVisit.syncQty(this)">
+        <span class="tv-check__label">${esc(label)}</span>
+        ${qtyHtml}
+      </label>`;
+  }
+
   function checksHtml(f, value, span) {
     const selected = Array.isArray(value.selected) ? value.selected : [];
-    const qty = value.qty || {};
-    const opts = f.options.map(o => `
-      <label class="tv-check ${f.qty ? 'tv-check--qty' : ''}">
-        <input type="checkbox" value="${esc(o)}" ${selected.includes(o) ? 'checked' : ''} onchange="TechVisit.syncQty(this)">
-        <span class="tv-check__label">${esc(o)}</span>
-        ${f.qty ? `<span class="tv-qty"><input type="number" min="0" step="any" inputmode="decimal" data-qty="${esc(o)}" value="${esc(qty[o] || '')}" ${selected.includes(o) ? '' : 'disabled'} placeholder="0"><small>${esc(f.qty)}</small></span>` : ''}
-      </label>`).join('');
+    const qty = value.qty && typeof value.qty === 'object' ? value.qty : {};
+    // Opciones añadidas antes (y las que ya no están en el formato) se muestran como editables
+    const custom = [...new Set([...(Array.isArray(value.custom) ? value.custom : []), ...selected.filter(o => !f.options.includes(o))])];
+    if (!f.other && value.other) custom.push(value.other);
+    const opts = f.options.map(o => checkRowHtml(f, o, { checked: selected.includes(o), qty: qty[o] })).join('');
+    const customRows = custom.map(o => checkRowHtml(f, o, { checked: selected.includes(o) || o === value.other, qty: qty[o], custom: true })).join('');
     const other = f.other ? `
       <label class="tv-check tv-check--other">
         <input type="checkbox" value="${OTHER}" ${value.other ? 'checked' : ''} onchange="TechVisit.syncQty(this)">
@@ -222,8 +355,22 @@ const TechVisit = (() => {
     return `
       <div class="field ${span}" data-tv-checks="${f.key}">
         <span class="field__label">${esc(f.label)}</span>
-        <div class="tv-checks ${f.qty ? 'tv-checks--qty' : ''}">${opts}${other}</div>
+        <div class="tv-checks ${f.qty ? 'tv-checks--qty' : ''}">${opts}<div class="tv-checks__custom" data-custom-list>${customRows}</div>${other}</div>
+        ${ctx.readonly ? '' : `<button type="button" class="tv-add" onclick="TechVisit.addOption(this, '${f.key}')">${UI.icon('plus')}<span>Añadir opción</span></button>`}
       </div>`;
+  }
+
+  function addOption(btn, key) {
+    const form = formOf(ctx && ctx.area);
+    const f = form && form.sections.flatMap(s => s.fields).find(x => x.key === key);
+    const list = btn.closest('[data-tv-checks]').querySelector('[data-custom-list]');
+    if (!f || !list) return;
+    list.insertAdjacentHTML('beforeend', checkRowHtml(f, '', { checked: true, custom: true }));
+    const row = list.lastElementChild;
+    const q = row.querySelector('[data-qty]');
+    if (q) q.disabled = false;
+    UI.refreshIcons();
+    row.querySelector('[data-option-label]').focus();
   }
 
   // Activa la cantidad u "Otro" al marcar la casilla
@@ -244,6 +391,20 @@ const TechVisit = (() => {
       document.querySelectorAll(`#${MODAL_ID} input[name="${radio.name}"]`).forEach(r => { r.dataset.was = ''; });
       radio.dataset.was = '1';
     }
+    const other = radio.closest('.tv-choices').querySelector('[data-radio-other]');
+    if (other) {
+      const on = radio.value === OTHER && radio.checked;
+      other.hidden = !on;
+      if (on) other.focus();
+    }
+  }
+
+  function readExtras(container) {
+    return [...container.querySelectorAll(':scope > [data-extra-row]')].map(row => ({
+      done: row.querySelector('input[type=checkbox]').checked,
+      label: row.querySelector('[data-extra-label]').value.trim(),
+      value: row.querySelector('[data-extra-value]').value.trim()
+    })).filter(r => r.label || r.value);
   }
 
   function collect() {
@@ -251,33 +412,56 @@ const TechVisit = (() => {
     const root = document.getElementById('tvForm');
     if (!form || !root) return {};
     const answers = {};
-    form.sections.forEach(s => s.fields.forEach(f => {
-      if (f.type === 'checks') {
-        const box = root.querySelector(`[data-tv-checks="${f.key}"]`);
-        if (!box) return;
-        const selected = [];
-        const qty = {};
-        let other = '';
-        box.querySelectorAll('input[type=checkbox]:checked').forEach(c => {
-          if (c.value === OTHER) {
-            const t = c.closest('.tv-check').querySelector('[data-other]');
-            other = t ? t.value.trim() : '';
-            return;
+    form.sections.forEach((s, i) => {
+      s.fields.forEach(f => {
+        if (f.type === 'checks') {
+          const box = root.querySelector(`[data-tv-checks="${f.key}"]`);
+          if (!box) return;
+          const selected = [];
+          const qty = {};
+          const custom = [];
+          let other = '';
+          box.querySelectorAll('.tv-check').forEach(row => {
+            const c = row.querySelector('input[type=checkbox]');
+            if (c.value === OTHER) {
+              if (c.checked) other = (row.querySelector('[data-other]').value || '').trim();
+              return;
+            }
+            const labelInput = row.querySelector('[data-option-label]');
+            const label = labelInput ? labelInput.value.trim() : c.value;
+            if (!label) return;
+            if (labelInput && !custom.includes(label)) custom.push(label);
+            if (!c.checked || selected.includes(label)) return;
+            selected.push(label);
+            const q = row.querySelector('[data-qty]');
+            if (q && q.value !== '') qty[label] = q.value;
+          });
+          if (selected.length || other || custom.length) answers[f.key] = { selected, qty, other, custom };
+        } else if (f.type === 'radio' || f.type === 'yesno') {
+          const r = root.querySelector(`input[name="tv_${f.key}"]:checked`);
+          if (!r) return;
+          if (r.value === OTHER) {
+            const t = r.closest('.tv-choices').querySelector('[data-radio-other]');
+            const v = t ? t.value.trim() : '';
+            if (v) answers[f.key] = v;
+          } else {
+            answers[f.key] = r.value;
           }
-          selected.push(c.value);
-          const q = c.closest('.tv-check').querySelector('[data-qty]');
-          if (q && q.value !== '') qty[c.value] = q.value;
-        });
-        if (selected.length || other) answers[f.key] = { selected, qty, other };
-      } else if (f.type === 'radio' || f.type === 'yesno') {
-        const r = root.querySelector(`input[name="tv_${f.key}"]:checked`);
-        if (r) answers[f.key] = r.value;
-      } else {
-        const el = root.querySelector(`[data-tv="${f.key}"]`);
-        const v = el ? el.value.trim() : '';
-        if (v) answers[f.key] = v;
-      }
-    }));
+        } else {
+          const el = root.querySelector(`[data-tv="${f.key}"]`);
+          const v = el ? el.value.trim() : '';
+          if (v) answers[f.key] = v;
+        }
+      });
+      const sec = root.querySelector(`[data-section="${sectionId(s, i)}"] [data-extras]`);
+      const rows = sec ? readExtras(sec) : [];
+      if (rows.length) (answers.__extra = answers.__extra || {})[sectionId(s, i)] = rows;
+    });
+    const customs = [...root.querySelectorAll('[data-custom-section]')].map(sec => ({
+      title: sec.querySelector('[data-custom-title]').value.trim(),
+      rows: readExtras(sec.querySelector('[data-extras]'))
+    })).filter(cs => cs.title || cs.rows.length);
+    if (customs.length) answers.__sections = customs;
     return answers;
   }
 
@@ -383,10 +567,23 @@ const TechVisit = (() => {
     const form = formOf(visit && visit.area);
     if (!form) return [];
     const rows = [];
-    form.sections.forEach(s => s.fields.forEach(f => {
-      const value = formatAnswer(f, (visit.answers || {})[f.key]);
-      if (value) rows.push({ section: s.title, label: f.label, value });
-    }));
+    const answers = visit.answers || {};
+    const extraRow = (section, r) => ({
+      section,
+      label: r.label || 'Ítem',
+      value: r.value ? `${r.done ? '✓ ' : ''}${r.value}` : (r.done ? '✓' : '—')
+    });
+    form.sections.forEach((s, i) => {
+      s.fields.forEach(f => {
+        const value = formatAnswer(f, answers[f.key]);
+        if (value) rows.push({ section: s.title, label: f.label, value });
+      });
+      const extra = answers.__extra && answers.__extra[sectionId(s, i)];
+      if (Array.isArray(extra)) extra.forEach(r => rows.push(extraRow(s.title, r)));
+    });
+    (Array.isArray(answers.__sections) ? answers.__sections : []).forEach(cs => {
+      (Array.isArray(cs.rows) ? cs.rows : []).forEach(r => rows.push(extraRow(cs.title || 'Checklist adicional', r)));
+    });
     return rows;
   }
 
@@ -460,6 +657,7 @@ const TechVisit = (() => {
 
   return {
     isTechnicalType, applies, visitsOf, open, openFromButton, openFromAppointment, pickArea, syncQty, toggleRadio,
+    addItem, addSection, addOption, removeRow, removeSection, recalc,
     save, remove, summaryRows, panelHtml, quoteReferenceHtml, historyButton
   };
 })();
