@@ -865,6 +865,33 @@ const TechVisit = (() => {
     UI.toast('Visita técnica eliminada.');
   }
 
+  // Eliminar desde la tarjeta de la ficha (botón con la caneca)
+  async function removeFromButton(btn) {
+    if (!Session.is('admin', 'gerente')) return;
+    const { type: entityType, id: entityId, visit: visitId } = btn.dataset;
+    const model = CrmService.modelFor(entityType);
+    const entity = model && model.get(entityId);
+    const visit = entity && visitsOf(entity).find(v => v.id === visitId);
+    if (!visit) return;
+    const form = formOf(visit.area);
+    const signed = visit.status === 'finalizada';
+    const ok = await UI.confirm({
+      title: '¿Eliminar esta visita técnica?',
+      message: `<b>${esc(form ? form.label + ' · ' : '')}${esc(Utils.formatDateShort(visit.date))}</b><br>${signed
+        ? 'Está firmada por el cliente: se borrarán la lista de chequeo, los tiempos, la ubicación y la firma. No se puede deshacer.'
+        : 'Se borrará la lista de chequeo diligenciada. No se puede deshacer.'}`,
+      icon: 'clipboard-x',
+      actions: [{ value: 'ok', label: 'Eliminar', variant: 'danger', icon: 'trash-2' }]
+    });
+    if (!ok) return;
+    const fresh = model.get(entityId);
+    if (!fresh) return;
+    model.update(entityId, { technicalVisits: visitsOf(fresh).filter(v => v.id !== visitId) });
+    if (ctx && ctx.visitId === visitId) { stopTimer(); UI.closeModal(MODAL_ID); ctx = null; }
+    refreshDrawer(entityType, entityId);
+    UI.toast('Visita técnica eliminada.');
+  }
+
   // Actualiza solo los bloques de la ficha abierta (no borra lo que se esté editando en ella)
   function refreshDrawer(entityType, entityId) {
     const st = Drawer.current();
@@ -952,6 +979,7 @@ const TechVisit = (() => {
           ${actions ? `<div class="tv-card__actions">
             ${done ? `<button type="button" class="btn btn--sm" ${ids} onclick="TechVisit.downloadFromButton(this)">${UI.icon('file-down')}<span>PDF</span></button>` : ''}
             <button type="button" class="btn btn--sm ${!done && canEdit ? 'btn--soft' : ''}" ${ids} onclick="TechVisit.openFromButton(this)">${UI.icon(done || !canEdit ? 'eye' : 'pencil')}<span>${openLabel}</span></button>
+            ${canEdit ? `<button type="button" class="icon-btn icon-btn--sm icon-btn--danger" ${ids} onclick="TechVisit.removeFromButton(this)" data-tip="Eliminar visita técnica" aria-label="Eliminar visita técnica">${UI.icon('trash-2')}</button>` : ''}
           </div>` : ''}
         </div>
       </details>`;
@@ -964,7 +992,7 @@ const TechVisit = (() => {
     if (!visits.length && !canEdit) return '<div id="drawerTechVisits"></div>';
     return `
       <div class="panel" id="drawerTechVisits">
-        <div class="panel__title">${UI.icon('clipboard-check')}Visita técnica${visits.length > 1 ? `s (${visits.length})` : ''}</div>
+        <div class="panel__title">${UI.icon('clipboard-check')}${visits.length > 1 ? `Visitas técnicas (${visits.length})` : 'Visita técnica'}</div>
         ${visits.length
           ? `<div class="tv-cards">${visits.map((v, i) => visitCard(entityType, entity, v, { open: i === 0 })).join('')}</div>`
           : '<p class="muted" style="font-size:var(--fs-sm)">Aún no hay visita técnica. Se inicia al abrir la notificación de la visita, o aquí mismo.</p>'}
@@ -999,7 +1027,7 @@ const TechVisit = (() => {
   return {
     isTechnicalType, applies, visitsOf, open, openFromButton, openFromAppointment, pickArea, syncQty, toggleRadio,
     addItem, addSection, addOption, removeRow, removeSection, recalc,
-    startVisit, saveDraft, review, backToEdit, finish, clearSignature, downloadPdf, downloadFromButton,
+    startVisit, saveDraft, review, backToEdit, finish, clearSignature, downloadPdf, downloadFromButton, removeFromButton,
     remove, summaryRows, summaryHtml, formOf, durationLabel, timeOf, dateOf, panelHtml, quoteReferenceHtml, historyButton
   };
 })();

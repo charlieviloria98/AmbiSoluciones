@@ -263,7 +263,7 @@ a.tv-chip:hover { text-decoration: underline; }
 .tv-done-banner span { font-size: var(--fs-sm); }
 .tv-card__badge { margin-top: 4px; }
 .tv-card__badge .badge { white-space: nowrap; }
-.tv-card__actions { gap: 8px; }
+.tv-card__actions { gap: 8px; align-items: center; }
 
 @media (max-width: 720px) {
   .tv-extra { grid-template-columns: auto 1fr auto; }
